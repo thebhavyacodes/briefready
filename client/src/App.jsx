@@ -6,7 +6,7 @@ import QuestionList from './components/QuestionList.jsx';
 import AnalysisPanel from './components/AnalysisPanel.jsx';
 import { SAMPLE_REQUEST } from './data/sampleData.js';
 
-const API_URL = 'http://localhost:3001/api/analyse';
+const API_URL = 'https://briefready-pqi3.onrender.com/api/analyse';
 const PREVIEW_CHAR_LIMIT = 220;
 
 function cloneDraftBrief(brief) {
