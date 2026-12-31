@@ -1,18 +1,18 @@
-# BriefReady
+# BriefHinge
 
 **A clearer start to every project.**
 
 Organise client expectations, define project scope and identify what needs clarification before work begins.
 
-BriefReady is a full-stack web application that converts a pasted client project request into a structured, editable project brief with evidence-backed requirement analysis, prioritised client questions, visual breakdowns, and a polished PDF export.
+BriefHinge is a full-stack web application that converts a pasted client project request into a structured, editable project brief with evidence-backed requirement analysis, prioritised client questions, visual breakdowns, and a polished PDF export.
 
 ---
 
 ## 1. Overview
 
-Client discovery messages often arrive as informal emails, chat threads, or rough notes. Critical details are mixed with subjective adjectives, tentative ideas, and unspoken assumptions. BriefReady sits between that initial conversation and project kickoff—preserving the client's exact words while helping teams separate what is confirmed from what needs clarification before quoting or building.
+Client discovery messages often arrive as informal emails, chat threads, or rough notes. Critical details are mixed with subjective adjectives, tentative ideas, and unspoken assumptions. BriefHinge sits between that initial conversation and project kickoff—preserving the client's exact words while helping teams separate what is confirmed from what needs clarification before quoting or building.
 
-## 2. Problem BriefReady Solves
+## 2. Problem BriefHinge Solves
 
 When scoping a new project from an informal message, teams commonly run into three avoidable mistakes:
 
@@ -20,7 +20,7 @@ When scoping a new project from an informal message, teams commonly run into thr
 - Turning conditional remarks (such as *"maybe later"* or *"if possible"*) into committed phase-one deliverables.
 - Overlooking essential missing decisions (budget, target launch date, content ownership, hosting, or editing access) until development is already underway.
 
-BriefReady addresses these issues by combining a structured Gemini API analysis pipeline, server-side verbatim evidence verification, an editable brief workspace, and a consulting-style PDF export.
+BriefHinge addresses these issues by combining a structured Gemini API analysis pipeline, server-side verbatim evidence verification, an editable brief workspace, and a consulting-style PDF export.
 
 ## 3. Main Features
 
@@ -71,7 +71,7 @@ BriefReady addresses these issues by combining a structured Gemini API analysis 
 Set the project root to `frontend/` for the static Vite site and to `backend/` for the Express service in any hosting dashboard that builds these packages separately. The frontend build output is `dist/`. Install backend build dependencies with `npm ci --include=dev` before running `npm start`.
 
 ```text
-briefready/
+BriefHinge/
 ├── .gitignore                        # Excludes node_modules, .env secrets, dist/build, logs
 ├── README.md                         # Project documentation (source of truth)
 ├── README.pdf                        # Formatted PDF version of README.md
@@ -187,7 +187,7 @@ Because edits update only `draftBrief`, the original `analysis` response object 
 - **Typography & Palette:** `times` (serif) for branding, prominent `26pt` project title, section headings, and verbatim quotes; `helvetica` (sans-serif) for body copy, metadata, and explanations; warm charcoal, muted terracotta, forest green, warm ochre, and rust accents matching the web app.
 - **Included Sections:** Cover header + metrics strip (`Confirmed`, `Unclear`, `Missing`, `Client Questions`), Analysis Summary, Project Objective, Scope & Boundaries, Timeline & Budget Notes, Deliverables Checklist (vector checkboxes + `[Complete]` / `[Pending]` labels), Confirmed / Unclear / Missing requirement cards (with indented quote rails visually distinct from explanations), Client Questions grouped by priority, and verbatim Original Client Request.
 - **Pagination & Safety:** Equal `16mm` side margins, automatic page breaks, section heading orphan protection, intact card measurement (pushing cards to the next page instead of splitting them awkwardly), line-by-line streaming for oversized text blocks, running headers (pages 2+), and `Page X of Y` footers.
-- **Filename & Character Safety:** `buildPdfFilename()` sanitises special characters and falls back to `briefready-project-brief.pdf`. `toPdfSafeText()` normalises smart quotes, dashes, ellipses, arrows, and strips unsupported non-Latin-1 glyphs.
+- **Filename & Character Safety:** `buildPdfFilename()` sanitises special characters and falls back to `BriefHinge-project-brief.pdf`. `toPdfSafeText()` normalises smart quotes, dashes, ellipses, arrows, and strips unsupported non-Latin-1 glyphs.
 - **Demo Notice:** Printed in the PDF only when `analysis.isDemoData === true`.
 
 ## 15. Environment Variable Configuration
@@ -211,8 +211,8 @@ Use **Windows PowerShell**:
 
 ```powershell
 # 1. Clone the repository and enter the project folder
-git clone https://github.com/thebhavyacodes/briefready.git
-cd briefready
+git clone https://github.com/thebhavyacodes/BriefHinge.git
+cd BriefHinge
 
 # 2. Install backend dependencies
 cd backend
@@ -272,7 +272,7 @@ Health check endpoint confirming the backend server is reachable.
 ```json
 {
   "status": "ok",
-  "message": "BriefReady server is running"
+  "message": "BriefHinge server is running"
 }
 ```
 
@@ -380,7 +380,7 @@ For a browser check, submit a request, click a supporting quote, edit an accepta
 
 - **No persistence or user accounts:** Requests, analyses, and brief edits live only in React state for the current browser session and reset on page refresh.
 - **Standard PDF font encoding:** Built-in `jsPDF` fonts (`times` / `helvetica`) support ASCII and Latin-1 reliably, so `toPdfSafeText()` normalises smart punctuation and strips emojis and non-Latin scripts (such as Hindi, Arabic, or Japanese).
-- **Single-pass analysis:** BriefReady analyses one pasted request at a time rather than multi-message threads or file attachments.
+- **Single-pass analysis:** BriefHinge analyses one pasted request at a time rather than multi-message threads or file attachments.
 
 ## 24. Possible Future Improvements
 

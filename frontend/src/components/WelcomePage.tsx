@@ -2,7 +2,7 @@ function WelcomePage({ onStart }: { onStart: () => void }) {
   return (
     <section className="welcome-screen" aria-labelledby="welcome-heading">
       <div className="welcome-hero">
-        <p className="eyebrow">BriefReady · Project Scoping</p>
+        <p className="eyebrow">BriefHinge · Project Scoping</p>
         <h1 id="welcome-heading" className="welcome-title">
           A clearer start to every project.
         </h1>

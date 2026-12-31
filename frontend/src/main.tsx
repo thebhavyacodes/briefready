@@ -4,7 +4,7 @@ import App from './App';
 import './styles/App.css';
 
 const root = document.getElementById('root');
-if (!root) throw new Error('Missing BriefReady root element');
+if (!root) throw new Error('Missing BriefHinge root element');
 
 createRoot(root).render(
   <StrictMode>

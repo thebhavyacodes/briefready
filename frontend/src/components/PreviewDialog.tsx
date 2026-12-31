@@ -72,7 +72,7 @@ function PreviewDialog({ dialog, onClose, onCopyText, onConfirmReset }: {
           {dialog.type === 'processing' && (
             <>
               <p className="dialog-text">
-                BriefReady sends the client text you submit directly to your
+                BriefHinge sends the client text you submit directly to your
                 Express backend. It calls Gemini first and uses OpenRouter if
                 Gemini models fail and OpenRouter is configured. The backend
                 checks supporting quotes against the submitted text.

@@ -21,7 +21,7 @@ export function createApp() {
   app.use(handleRequestError);
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', message: 'BriefReady server is running' });
+    res.json({ status: 'ok', message: 'BriefHinge server is running' });
   });
 
   app.post('/api/analyse', async (req, res) => {

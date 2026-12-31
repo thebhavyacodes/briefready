@@ -6,10 +6,10 @@ function Header({ onGoHome, onOpenProcessing }: { onGoHome: () => void; onOpenPr
           type="button"
           className="brand brand-button"
           onClick={onGoHome}
-          aria-label="BriefReady home"
+          aria-label="BriefHinge home"
         >
           <i aria-hidden="true" />
-          BriefReady
+          BriefHinge
           <span>Editorial Briefs</span>
         </button>
 
