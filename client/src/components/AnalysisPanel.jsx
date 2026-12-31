@@ -102,71 +102,71 @@ function AnalysisPanel({
         </button>
       </div>
 
-      {/* Band 2: Balanced two-column row (Summary + Top Questions) */}
-      <div className="grid-2-balanced">
-        <section className="card" aria-labelledby="summary-heading">
-          <div className="section-head">
-            <h2 id="summary-heading" className="card-heading">
-              Project summary
-            </h2>
-          </div>
-          <p className="summary-text">{analysis.summary}</p>
-        </section>
+      {/* Band 2: Original Request + Project Summary */}
+<div className="grid-2-balanced">
+  <SourceCard
+    originalRequest={originalRequest}
+    clientReply={analysedReply}
+    highlightedQuote={highlightedQuote}
+    highlightNonce={highlightNonce}
+    showHint
+  />
 
-        <QuestionList
-          questions={questions}
-          onCopySingle={onCopySingle}
-          onPreviewAll={onPreviewAllQuestions}
-        />
-      </div>
+  <section className="card" aria-labelledby="summary-heading">
+    <div className="section-head">
+      <h2 id="summary-heading" className="card-heading">
+        Project summary
+      </h2>
+    </div>
+    <p className="summary-text">{analysis.summary}</p>
+  </section>
+</div>
 
-      {/* Band 3: Balanced two-column row (Deliverables + Source Document) */}
-      <div className="grid-2-balanced">
-        <section className="card" aria-labelledby="build-heading">
-          <div className="section-head">
-            <h2 id="build-heading" className="card-heading">
-              What needs to be built
-            </h2>
-            {confirmed.length > 0 && (
-              <span className="tag confirmed">{confirmed.length} confirmed</span>
-            )}
-          </div>
+{/* Band 3: What is Unclear + What Needs to Be Built */}
+<div className="grid-2-balanced">
+  <QuestionList
+    questions={questions}
+    onCopySingle={onCopySingle}
+    onPreviewAll={onPreviewAllQuestions}
+  />
 
-          {confirmed.length === 0 ? (
-            <p className="helper">
-              No confirmed requirements yet. Review the open questions above.
-            </p>
-          ) : (
-            <ul className="simple-build-list">
-              {confirmed.map((item) => (
-                <li key={item.id} className="simple-build-item">
-                  <span className="simple-build-dot" aria-hidden="true" />
-                  <div className="simple-build-copy">
-                    <strong>{item.title}</strong>
-                    {item.quote && (
-                      <button
-                        type="button"
-                        className="evidence simple-quote-link"
-                        onClick={() => onSelectQuote(item.quote)}
-                      >
-                        “{item.quote}”
-                      </button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+  <section className="card" aria-labelledby="build-heading">
+    <div className="section-head">
+      <h2 id="build-heading" className="card-heading">
+        What needs to be built
+      </h2>
+      {confirmed.length > 0 && (
+        <span className="tag confirmed">{confirmed.length} confirmed</span>
+      )}
+    </div>
 
-        <SourceCard
-          originalRequest={originalRequest}
-          clientReply={analysedReply}
-          highlightedQuote={highlightedQuote}
-          highlightNonce={highlightNonce}
-          showHint
-        />
-      </div>
+    {confirmed.length === 0 ? (
+      <p className="helper">
+        No confirmed requirements yet. Review the open questions above.
+      </p>
+    ) : (
+      <ul className="simple-build-list">
+        {confirmed.map((item) => (
+          <li key={item.id} className="simple-build-item">
+            <span className="simple-build-dot" aria-hidden="true" />
+            <div className="simple-build-copy">
+              <strong>{item.title}</strong>
+              {item.quote && (
+                <button
+                  type="button"
+                  className="evidence simple-quote-link"
+                  onClick={() => onSelectQuote(item.quote)}
+                >
+                  “{item.quote}”
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</div>
 
       {/* Band 4: Full-width Advanced Details split into 3 clean expandable sections */}
       <section className="advanced-wrap" aria-label="Advanced Details">
