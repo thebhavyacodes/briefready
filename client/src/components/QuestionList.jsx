@@ -1,80 +1,107 @@
 import { useState } from 'react';
 
-function QuestionList({ questions }) {
+const TOP_VISIBLE_COUNT = 3;
+const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
+
+function QuestionList({ questions, onCopySingle, onPreviewAll }) {
   const [copiedId, setCopiedId] = useState(null);
+  const [showAll, setShowAll] = useState(false);
 
-  const copyText = async (text, id) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      temp.style.position = 'fixed';
-      temp.style.opacity = '0';
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
+  const sortedQuestions = [...questions].sort((a, b) => {
+    const rankA = PRIORITY_ORDER[String(a.priority || '').toLowerCase()] ?? 3;
+    const rankB = PRIORITY_ORDER[String(b.priority || '').toLowerCase()] ?? 3;
+    return rankA - rankB;
+  });
+
+  const hasExtra = sortedQuestions.length > TOP_VISIBLE_COUNT;
+  const visibleQuestions =
+    hasExtra && !showAll
+      ? sortedQuestions.slice(0, TOP_VISIBLE_COUNT)
+      : sortedQuestions;
+  const hiddenCount = sortedQuestions.length - TOP_VISIBLE_COUNT;
+
+  const handleSingleCopy = async (question) => {
+    const ok = await onCopySingle(question.text);
+    if (ok) {
+      setCopiedId(question.id);
+      window.setTimeout(() => {
+        setCopiedId((current) => (current === question.id ? null : current));
+      }, 1800);
     }
-
-    setCopiedId(id);
-    window.setTimeout(() => {
-      setCopiedId((current) => (current === id ? null : current));
-    }, 1800);
-  };
-
-  const handleCopyAll = () => {
-    const formatted = questions
-      .map((q, index) => `${index + 1}. [${q.priority}] ${q.text}`)
-      .join('\n');
-    copyText(formatted, 'all');
   };
 
   return (
-    <section className="sidebar-card" aria-labelledby="questions-heading">
-      <div className="sidebar-card-header">
-        <div>
-          <p className="eyebrow">Follow-Up</p>
-          <h2 id="questions-heading" className="sidebar-card-title">
-            Client Questions
-          </h2>
-        </div>
-        {questions.length > 0 && (
-          <button
-            type="button"
-            className="btn-link sidebar-copy-all"
-            onClick={handleCopyAll}
-          >
-            {copiedId === 'all' ? 'Copied all' : 'Copy all'}
-          </button>
+    <section className="card" aria-labelledby="questions-heading">
+      <div className="topline">
+        <h2 id="questions-heading" className="card-heading">
+          What is still unclear
+        </h2>
+        {sortedQuestions.length > 0 && (
+          <span className="helper source-wordcount">
+            {sortedQuestions.length}
+          </span>
         )}
       </div>
 
-      {questions.length === 0 ? (
-        <p className="meta-text">No client questions to follow up on.</p>
+      {sortedQuestions.length === 0 ? (
+        <p className="helper">No open questions right now.</p>
       ) : (
-        <ol className="compact-question-list">
-          {questions.map((question) => (
-            <li key={question.id} className="compact-question-item">
-              <div className="compact-question-top">
-                <span
-                  className={`priority-tag priority-${question.priority.toLowerCase()}`}
-                >
-                  {question.priority}
+        <>
+          <ol className="questions">
+            {visibleQuestions.map((question, index) => (
+              <li key={question.id} className="question">
+                <span className="rank" aria-hidden="true">
+                  {index + 1}
                 </span>
-                <button
-                  type="button"
-                  className="btn-copy-inline"
-                  onClick={() => copyText(question.text, question.id)}
-                  aria-label={`Copy question: ${question.text}`}
-                >
-                  {copiedId === question.id ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-              <p className="compact-question-text">{question.text}</p>
-            </li>
-          ))}
-        </ol>
+                <div className="question-body">
+                  <strong>{question.text}</strong>
+                  <div className="question-meta">
+                    <span
+                      className={`priority-tag priority-${String(
+                        question.priority || 'medium'
+                      ).toLowerCase()}`}
+                    >
+                      {question.priority}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-copy-inline"
+                      onClick={() => handleSingleCopy(question)}
+                      aria-label={`Copy question: ${question.text}`}
+                    >
+                      {copiedId === question.id ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div className="questions-footer">
+            {hasExtra && (
+              <button
+                type="button"
+                className="text-button"
+                aria-expanded={showAll}
+                onClick={() => setShowAll((prev) => !prev)}
+              >
+                {showAll
+                  ? 'Show top 3 only'
+                  : `Show ${hiddenCount} more ${
+                      hiddenCount === 1 ? 'question' : 'questions'
+                    }`}
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="text-button question-copy"
+              onClick={onPreviewAll}
+            >
+              Copy all questions →
+            </button>
+          </div>
+        </>
       )}
     </section>
   );

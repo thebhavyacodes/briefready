@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import { exportBriefToPdf } from '../utils/exportPdf.js';
 
-function ExportButton({ analysis, draftBrief, originalRequest }) {
+function ExportButton({
+  analysis,
+  draftBrief,
+  originalRequest,
+  acceptanceCriteria,
+  assumptions,
+  assumptionDecisions,
+  scopeComparison,
+  approvalStatus,
+}) {
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState('');
   const [exportedFile, setExportedFile] = useState('');
@@ -20,6 +29,11 @@ function ExportButton({ analysis, draftBrief, originalRequest }) {
           analysis,
           draftBrief,
           originalRequest,
+          acceptanceCriteria,
+          assumptions,
+          assumptionDecisions,
+          scopeComparison,
+          approvalStatus,
         });
         setExportedFile(filename);
       } catch {
@@ -33,42 +47,34 @@ function ExportButton({ analysis, draftBrief, originalRequest }) {
   };
 
   return (
-    <div className="export-bar">
-      <div className="export-bar-copy">
-        <span className="field-label">Export Brief</span>
-        <p className="meta-text">
-          Download a formatted PDF including your latest brief edits,
-          deliverables, requirements, questions, and original request.
-        </p>
-
-        {exportedFile && !exportError && (
-          <p className="export-success" aria-live="polite">
-            Downloaded <strong>{exportedFile}</strong>
-          </p>
-        )}
-
-        {exportError && (
-          <p className="inline-error export-error" role="alert">
-            {exportError}
-          </p>
-        )}
-      </div>
-
+    <div className="export-inline">
       <button
         type="button"
-        className="btn btn-primary"
+        className="button"
         onClick={handleExport}
         disabled={isExporting || !analysis || !draftBrief}
       >
         {isExporting ? (
           <>
-            <span className="btn-spinner btn-spinner-light" aria-hidden="true" />
+            <span className="btn-spinner" aria-hidden="true" />
             Generating PDF…
           </>
         ) : (
           'Export PDF'
         )}
       </button>
+
+      {exportedFile && !exportError && (
+        <span className="export-feedback export-success" aria-live="polite">
+          Saved {exportedFile}
+        </span>
+      )}
+
+      {exportError && (
+        <span className="export-feedback inline-error" role="alert">
+          {exportError}
+        </span>
+      )}
     </div>
   );
 }

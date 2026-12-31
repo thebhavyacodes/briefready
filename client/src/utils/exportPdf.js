@@ -108,7 +108,16 @@ function formatExportDate(date = new Date()) {
  * Builds the jsPDF document and filename without triggering a browser download.
  * Exported separately so it can be verified programmatically.
  */
-export function buildBriefPdf({ analysis, draftBrief, originalRequest }) {
+export function buildBriefPdf({
+  analysis,
+  draftBrief,
+  originalRequest,
+  acceptanceCriteria = null,
+  assumptions = null,
+  assumptionDecisions = null,
+  scopeComparison = null,
+  approvalStatus = null,
+}) {
   if (!analysis || typeof analysis !== 'object') {
     throw new Error('Analysis data is missing. Please analyse a request first.');
   }
@@ -468,6 +477,26 @@ export function buildBriefPdf({ analysis, draftBrief, originalRequest }) {
     y += 10.5;
   }
 
+  // Show honest approval document status when provided
+  if (approvalStatus && approvalStatus.label) {
+    ensureSpace(10);
+    doc.setFillColor(...COLORS.surface);
+    doc.setDrawColor(...COLORS.borderStrong);
+    doc.setLineWidth(0.2);
+    doc.rect(PAGE.marginLeft, y, CONTENT_WIDTH, 7.5, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.1);
+    doc.setTextColor(...COLORS.secondary);
+    doc.text(
+      toPdfSafeText(
+        `STATUS: ${approvalStatus.label.toUpperCase()}  -  Review document only; no client approval recorded yet.`
+      ),
+      PAGE.marginLeft + 3.5,
+      y + 4.9
+    );
+    y += 10.5;
+  }
+
   // Refined 4-column overview metrics strip
   const metricItems = [
     { label: 'CONFIRMED', count: confirmed.length, color: COLORS.confirmed },
@@ -623,6 +652,35 @@ export function buildBriefPdf({ analysis, draftBrief, originalRequest }) {
 
       y += rowHeight;
       drawHorizontalRule(y - 3.4, COLORS.border, 0.15);
+
+      // Include acceptance criteria connected to this deliverable when available
+      const itemCriteria =
+        acceptanceCriteria && Array.isArray(acceptanceCriteria[item.id])
+          ? acceptanceCriteria[item.id].filter(
+              (c) => toPdfSafeText(c?.text).trim().length > 0
+            )
+          : [];
+
+      if (itemCriteria.length > 0) {
+        y += 0.8;
+        itemCriteria.forEach((criterion) => {
+          const cText = toPdfSafeText(criterion.text).trim();
+          const cDone = criterion.done === true;
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.0);
+          const cLines = doc.splitTextToSize(
+            `${cDone ? '[x]' : '[ ]'}  ${cText}`,
+            CONTENT_WIDTH - 14
+          );
+          ensureSpace(cLines.length * 3.7 + 1);
+          doc.setTextColor(...(cDone ? COLORS.confirmed : COLORS.muted));
+          cLines.forEach((cl) => {
+            doc.text(cl, PAGE.marginLeft + 9, y);
+            y += 3.7;
+          });
+        });
+        y += 1.5;
+      }
     });
     y += 1;
   }
@@ -775,6 +833,74 @@ export function buildBriefPdf({ analysis, draftBrief, originalRequest }) {
 
       y += 2.2;
     });
+  }
+
+  // =========================================================
+  // OPTIONAL: ASSUMPTIONS TO VERIFY & SCOPE CHANGES SUMMARY
+  // =========================================================
+  if (Array.isArray(assumptions) && assumptions.length > 0) {
+    drawSectionHeading(
+      `Assumptions to Verify (${assumptions.length})`,
+      'Inferred, ambiguous, or missing details awaiting explicit confirmation.',
+      16
+    );
+    assumptions.forEach((item) => {
+      const decision =
+        (assumptionDecisions && assumptionDecisions[item.id]) || 'clarification';
+      const decisionLabel =
+        decision === 'accepted'
+          ? 'Accepted'
+          : decision === 'rejected'
+            ? 'Rejected'
+            : 'Needs clarification';
+      drawRequirementCard({
+        title: `[${decisionLabel}] ${item.title}`,
+        reason: `${item.category}: ${item.explanation}`,
+        accentColor:
+          decision === 'accepted'
+            ? COLORS.confirmed
+            : decision === 'rejected'
+              ? COLORS.missing
+              : COLORS.unclear,
+        bgColor:
+          decision === 'accepted'
+            ? COLORS.confirmedBg
+            : decision === 'rejected'
+              ? COLORS.missingBg
+              : COLORS.unclearBg,
+      });
+    });
+  }
+
+  if (scopeComparison && scopeComparison.summary) {
+    drawSectionHeading(
+      'Scope Changes Summary',
+      'Comparison between previous brief and updated client reply analysis.',
+      16
+    );
+    const summaryText = `Total changes: ${scopeComparison.summary.totalChanges}   |   Added: ${scopeComparison.summary.added}   |   Modified: ${scopeComparison.summary.modified}   |   Removed: ${scopeComparison.summary.removed}   |   Unchanged: ${scopeComparison.summary.unchanged}`;
+    renderWrappedLines(summaryText, {
+      size: TYPE.body,
+      style: 'bold',
+      color: COLORS.text,
+      lineHeight: SPACE.bodyLine,
+    });
+    y += 2;
+    if (Array.isArray(scopeComparison.impacts)) {
+      scopeComparison.impacts.forEach((impact) => {
+        renderWrappedLines(
+          `${impact.area} (${impact.level}): ${impact.note}`,
+          {
+            size: TYPE.explanation,
+            color: COLORS.secondary,
+            lineHeight: SPACE.reasonLine,
+            x: PAGE.marginLeft + 3,
+            maxWidth: CONTENT_WIDTH - 3,
+          }
+        );
+      });
+    }
+    y += SPACE.sectionBottom;
   }
 
   // =========================================================

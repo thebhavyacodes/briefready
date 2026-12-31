@@ -1,17 +1,22 @@
-function RequirementChart({ confirmedCount = 0, unclearCount = 0, missingCount = 0, questions = [] }) {
+function RequirementChart({
+  confirmedCount = 0,
+  unclearCount = 0,
+  missingCount = 0,
+  questions = [],
+}) {
   const requirementSeries = [
-    { key: 'confirmed', label: 'Confirmed', count: confirmedCount, color: '#2e6a4b' },
-    { key: 'unclear', label: 'Unclear', count: unclearCount, color: '#b87a24' },
-    { key: 'missing', label: 'Missing', count: missingCount, color: '#b85332' },
+    { key: 'confirmed', label: 'Confirmed', count: confirmedCount, color: '#295d44' },
+    { key: 'unclear', label: 'Unclear', count: unclearCount, color: '#9c6b1c' },
+    { key: 'missing', label: 'Missing', count: missingCount, color: '#a6492c' },
   ];
 
   const totalRequirements = confirmedCount + unclearCount + missingCount;
 
   // SVG donut geometry
-  const size = 148;
+  const size = 140;
   const center = size / 2;
-  const radius = 52;
-  const strokeWidth = 18;
+  const radius = 49;
+  const strokeWidth = 17;
   const circumference = 2 * Math.PI * radius;
 
   let cumulativeOffset = 0;
@@ -42,12 +47,13 @@ function RequirementChart({ confirmedCount = 0, unclearCount = 0, missingCount =
   );
 
   const prioritySeries = [
-    { key: 'high', label: 'High priority', count: priorityCounts.high, color: '#b85332' },
-    { key: 'medium', label: 'Medium priority', count: priorityCounts.medium, color: '#b87a24' },
-    { key: 'low', label: 'Low priority', count: priorityCounts.low, color: '#8a8277' },
+    { key: 'high', label: 'High priority', count: priorityCounts.high, color: '#a6492c' },
+    { key: 'medium', label: 'Medium priority', count: priorityCounts.medium, color: '#9c6b1c' },
+    { key: 'low', label: 'Low priority', count: priorityCounts.low, color: '#8a8076' },
   ];
 
-  const totalDecisions = priorityCounts.high + priorityCounts.medium + priorityCounts.low;
+  const totalDecisions =
+    priorityCounts.high + priorityCounts.medium + priorityCounts.low;
   const maxPriorityCount = Math.max(
     priorityCounts.high,
     priorityCounts.medium,
@@ -56,13 +62,13 @@ function RequirementChart({ confirmedCount = 0, unclearCount = 0, missingCount =
   );
 
   return (
-    <section className="analysis-section" aria-labelledby="visualisations-heading">
-      <div className="section-header">
+    <section className="card" aria-labelledby="visualisations-heading">
+      <div className="section-head">
         <div>
-          <h2 id="visualisations-heading" className="section-title">
-            Requirement Breakdown
+          <h2 id="visualisations-heading" className="card-heading">
+            Requirement breakdown
           </h2>
-          <p className="section-subtitle">
+          <p className="helper chart-subtitle">
             Distribution of requirement clarity and unresolved client decisions.
           </p>
         </div>
@@ -70,9 +76,9 @@ function RequirementChart({ confirmedCount = 0, unclearCount = 0, missingCount =
 
       <div className="charts-grid">
         {/* Chart 1: Requirement Clarity Donut Chart */}
-        <figure className="chart-card">
+        <figure className="chart-panel">
           <figcaption className="chart-card-title">
-            Requirements by Status
+            Requirements by status
           </figcaption>
 
           {totalRequirements === 0 ? (
@@ -89,16 +95,14 @@ function RequirementChart({ confirmedCount = 0, unclearCount = 0, missingCount =
                   role="img"
                   aria-label={`Donut chart: ${confirmedCount} Confirmed, ${unclearCount} Unclear, ${missingCount} Missing`}
                 >
-                  {/* Base track */}
                   <circle
                     cx={center}
                     cy={center}
                     r={radius}
                     fill="none"
-                    stroke="#ede7dd"
+                    stroke="#eee7dc"
                     strokeWidth={strokeWidth}
                   />
-                  {/* Data segments */}
                   <g transform={`rotate(-90 ${center} ${center})`}>
                     {donutSegments.map((segment) => (
                       <circle
@@ -114,7 +118,6 @@ function RequirementChart({ confirmedCount = 0, unclearCount = 0, missingCount =
                       />
                     ))}
                   </g>
-                  {/* Center total */}
                   <text
                     x={center}
                     y={center - 3}
@@ -125,7 +128,7 @@ function RequirementChart({ confirmedCount = 0, unclearCount = 0, missingCount =
                   </text>
                   <text
                     x={center}
-                    y={center + 16}
+                    y={center + 15}
                     textAnchor="middle"
                     className="donut-center-label"
                   >
@@ -136,7 +139,9 @@ function RequirementChart({ confirmedCount = 0, unclearCount = 0, missingCount =
 
               <ul className="chart-legend" aria-label="Requirement status legend">
                 {requirementSeries.map((item) => {
-                  const percent = Math.round((item.count / totalRequirements) * 100);
+                  const percent = Math.round(
+                    (item.count / totalRequirements) * 100
+                  );
                   return (
                     <li key={item.key} className="legend-row">
                       <span
@@ -158,13 +163,13 @@ function RequirementChart({ confirmedCount = 0, unclearCount = 0, missingCount =
         </figure>
 
         {/* Chart 2: Unresolved Decisions Horizontal Bar Chart */}
-        <figure className="chart-card">
+        <figure className="chart-panel">
           <div className="chart-card-head">
             <figcaption className="chart-card-title">
-              Unresolved Decisions by Priority
+              Questions by priority
             </figcaption>
             {totalDecisions > 0 && (
-              <span className="meta-text">
+              <span className="helper chart-meta">
                 {totalDecisions} {totalDecisions === 1 ? 'question' : 'questions'}
               </span>
             )}

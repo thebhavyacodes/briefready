@@ -1,12 +1,17 @@
+import AnalysisProgress from './AnalysisProgress.jsx';
+
 function RequestInput({
   requestText,
   onRequestChange,
   onAnalyse,
   onLoadSample,
-  onBack,
+  onOpenProcessing,
   validationError,
   apiError,
   isLoading,
+  loadingStage = 0,
+  elapsedSeconds = 0,
+  isWakingUp = false,
   onRetry,
 }) {
   const wordCount = requestText.trim()
@@ -14,106 +19,126 @@ function RequestInput({
     : 0;
 
   return (
-    <section className="request-screen" aria-labelledby="request-heading">
-      <div className="request-top-bar">
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          onClick={onBack}
-          disabled={isLoading}
-        >
-          ← Back to Welcome
-        </button>
-      </div>
-
-      <div className="request-intro">
-        <p className="eyebrow">Step 02 · Project Request</p>
-        <h1 id="request-heading" className="page-title">
-          Let’s understand your project.
-        </h1>
-        <p className="page-subtitle">
-          Paste the client’s raw email, message, or discovery notes below. We’ll
-          preserve their exact wording alongside your structured analysis.
-        </p>
-      </div>
-
-      <div className="request-card">
-        <div className="request-card-header">
-          <label htmlFor="project-request" className="field-label">
-            Client project request
-          </label>
-          <button
-            type="button"
-            className="btn-link"
-            onClick={onLoadSample}
-            disabled={isLoading}
-          >
-            Load example request
-          </button>
-        </div>
-
-        <textarea
-          id="project-request"
-          className="request-textarea"
-          value={requestText}
-          onChange={(event) => onRequestChange(event.target.value)}
-          placeholder="Paste the client's message here — emails, Slack threads, or rough discovery notes all work..."
-          rows={12}
-          disabled={isLoading}
-          aria-busy={isLoading}
-        />
-
-        {validationError && (
-          <p className="inline-error" role="alert">
-            {validationError}
-          </p>
-        )}
-
-        {apiError && (
-          <div className="api-error-box" role="alert">
-            <div className="api-error-copy">
-              <p className="api-error-title">Could not analyse request</p>
-              <p className="api-error-message">{apiError}</p>
+    <div className="layout request-layout">
+      <div className="stack">
+        <section className="card" aria-labelledby="request-card-heading">
+          <div className="topline request-card-head">
+            <div>
+              <p className="eyebrow">Client email or note</p>
+              <h2 id="request-card-heading" className="card-heading">
+                Project request
+              </h2>
             </div>
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onRetry}
+              className="text-button"
+              onClick={onLoadSample}
               disabled={isLoading}
             >
-              Try again
+              Load example request
             </button>
           </div>
-        )}
 
-        <div className="request-card-footer">
-          <span className="meta-text" aria-live="polite">
-            {isLoading ? (
-              <span className="loading-status">
-                <span className="btn-spinner" aria-hidden="true" />
-                Analysing your request and checking evidence…
-              </span>
-            ) : (
-              <>
-                {wordCount === 0
-                  ? 'Ready for input'
-                  : `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`}
-                {' · '}
-                Analysed securely via BriefReady backend
-              </>
-            )}
-          </span>
+          <label htmlFor="project-request" className="sr-only">
+            Client project request
+          </label>
+          <textarea
+            id="project-request"
+            className="request-textarea"
+            value={requestText}
+            onChange={(event) => onRequestChange(event.target.value)}
+            placeholder="Paste the client's message here — emails, Slack threads, or rough discovery notes all work..."
+            rows={10}
+            disabled={isLoading}
+            aria-busy={isLoading}
+          />
+
+          {validationError && (
+            <p className="inline-error" role="alert">
+              {validationError}
+            </p>
+          )}
+
+          {isLoading && (
+            <AnalysisProgress
+              stageIndex={loadingStage}
+              elapsedSeconds={elapsedSeconds}
+              isWakingUp={isWakingUp}
+            />
+          )}
+
+          {apiError && !isLoading && (
+            <div className="api-error-box" role="alert">
+              <div className="api-error-copy">
+                <p className="api-error-title">Could not analyse request</p>
+                <p className="api-error-message">{apiError}</p>
+              </div>
+              <button
+                type="button"
+                className="button button-sm"
+                onClick={onRetry}
+                disabled={isLoading}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          <div className="request-footer">
+            <span className="helper">
+              {isLoading
+                ? 'Please wait — duplicate submissions are disabled.'
+                : wordCount === 0
+                  ? 'Exact wording will be preserved for evidence checking.'
+                  : `${wordCount} ${wordCount === 1 ? 'word' : 'words'} · Ready to analyse`}
+            </span>
+
+            <button
+              type="button"
+              className="button primary"
+              onClick={onAnalyse}
+              disabled={isLoading}
+              aria-disabled={isLoading}
+            >
+              {isLoading ? (
+                <>
+                  <span
+                    className="btn-spinner btn-spinner-light"
+                    aria-hidden="true"
+                  />
+                  Analysing…
+                </>
+              ) : (
+                'Analyse request →'
+              )}
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <aside className="stack">
+        <section className="card" aria-labelledby="processing-card-heading">
+          <h3 id="processing-card-heading" className="card-subheading">
+            Processing details
+          </h3>
+          <p className="helper">Live backend route</p>
+          <p className="route-flow route-flow-compact">
+            Browser → Hosted Express server → Gemini API
+          </p>
+          <p className="helper">
+            Requests go to the hosted server and Gemini API. Your API key stays
+            private on the server.
+          </p>
           <button
             type="button"
-            className="btn btn-primary"
-            onClick={onAnalyse}
-            disabled={isLoading}
+            className="text-button processing-link"
+            onClick={onOpenProcessing}
           >
-            {isLoading ? 'Analysing…' : 'Analyse Request'}
+            How it works →
           </button>
-        </div>
-      </div>
-    </section>
+        </section>
+      </aside>
+    </div>
   );
 }
 
