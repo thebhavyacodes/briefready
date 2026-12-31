@@ -35,6 +35,7 @@ const STAGE_SUBTITLES = {
   reply: 'Paste the client’s follow-up reply to re-analyse and compare what changed.',
 };
 
+const PREVIEW_CHAR_LIMIT = 220;
 function cloneDraftBrief(brief) {
   return {
     title: brief?.title ?? 'To be confirmed',
