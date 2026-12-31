@@ -53,7 +53,7 @@ BriefReady addresses these issues by combining a structured Gemini API analysis 
 - **Node.js `>= 22.0.0`** (required by `@google/genai` `3.12.0`; developed and tested on Node.js `v24.21.0`).
 - **npm** (tested on `12.2.0`).
 
-### Frontend (`client/package.json`)
+### Frontend (`frontend/package.json`)
 | Package | Version | Role |
 | --- | --- | --- |
 | `react` | `^19.3.1` | Component UI and state management (`useState`) |
@@ -64,22 +64,24 @@ BriefReady addresses these issues by combining a structured Gemini API analysis 
 
 *(HTTP requests use the browser's built-in `fetch()` API; charts use pure SVG and CSS; styling uses plain CSS with Google Fonts `Newsreader` and `Inter` plus system fallbacks.)*
 
-### Backend (`server/package.json`)
+### Backend (`backend/package.json`)
 | Package | Version | Role |
 | --- | --- | --- |
 | `express` | `^5.3.0` | HTTP server and REST API routing |
 | `cors` | `^2.8.6` | Enables cross-origin requests from the Vite dev server |
-| `dotenv` | `^18.0.10` | Loads environment variables from `server/.env` |
+| `dotenv` | `^18.0.10` | Loads environment variables from `backend/.env` |
 | `@google/genai` | `^3.12.0` | Official Google Gen AI SDK for the Gemini API |
 
 ## 6. Actual Project Folder Structure
+
+Set the project root to `frontend/` for the static Vite site and to `backend/` for the Express service in any hosting dashboard that builds these packages separately. The frontend build output is `dist/`.
 
 ```text
 briefready/
 ├── .gitignore                        # Excludes node_modules, .env secrets, dist/build, logs
 ├── README.md                         # Project documentation (source of truth)
 ├── README.pdf                        # Formatted PDF version of README.md
-├── client/                           # React + Vite frontend
+├── frontend/                           # React + Vite frontend
 │   ├── index.html                    # HTML entry point & Google Fonts links
 │   ├── package.json                  # Frontend dependencies and scripts
 │   ├── package-lock.json
@@ -102,7 +104,7 @@ briefready/
 │       │   └── App.css               # Editorial design tokens & responsive layouts
 │       └── utils/
 │           └── exportPdf.js          # jsPDF document builder, pagination & filename helper
-└── server/                           # Node.js + Express backend
+└── backend/                           # Node.js + Express backend
     ├── .env                          # Local secrets (gitignored — create from .env.example)
     ├── .env.example                  # Template showing required environment variables
     ├── index.js                      # Express app, dotenv loader, /api/health, /api/analyse
@@ -116,12 +118,12 @@ briefready/
 ## 7. Explanation of Important Folders and Files
 
 - **`.gitignore`** — Prevents `node_modules/`, `.env`, `.env.*` (while keeping `.env.example`), `dist/`, `build/`, logs, and editor folders from being committed to Git.
-- **`client/src/App.jsx`** — Owns shared application state (`stage`, `requestText`, `submittedRequest`, `analysis`, `draftBrief`, `validationError`, `apiError`, `isLoading`, `isRequestExpanded`) and handles `POST http://localhost:3001/api/analyse`.
-- **`client/src/data/sampleData.js`** — Exports `SAMPLE_REQUEST` (used by the **Load example request** button) and `SAMPLE_ANALYSIS` (reference schema shape; no longer substituted for live requests).
-- **`client/src/utils/exportPdf.js`** — Exports `buildBriefPdf`, `exportBriefToPdf`, and `buildPdfFilename`. Keeps all PDF layout, character normalisation, pagination, and drawing logic out of React components.
-- **`server/index.js`** — Configures Express 5, loads `server/.env` via `fileURLToPath`, enforces a `100kb` JSON body limit and `20,000`-character input cap, exposes `GET /api/health` and `POST /api/analyse`, and returns safe error messages without leaking stack traces or keys.
-- **`server/services/gemini.js`** — Encapsulates the `@google/genai` SDK call, model name (`gemini-3.5-flash-lite`), strict anti-assumption system instructions, and structured output JSON schema.
-- **`server/services/validateAnalysis.js`** — Validates the returned JSON shape, verifies supporting quotes verbatim against `rawRequest`, discards fabricated quotes, assigns unique server-side IDs, and enforces frontend contract defaults.
+- **`frontend/src/App.jsx`** — Owns shared application state (`stage`, `requestText`, `submittedRequest`, `analysis`, `draftBrief`, `validationError`, `apiError`, `isLoading`, `isRequestExpanded`) and handles `POST http://localhost:3001/api/analyse`.
+- **`frontend/src/data/sampleData.js`** — Exports `SAMPLE_REQUEST` (used by the **Load example request** button) and `SAMPLE_ANALYSIS` (reference schema shape; no longer substituted for live requests).
+- **`frontend/src/utils/exportPdf.js`** — Exports `buildBriefPdf`, `exportBriefToPdf`, and `buildPdfFilename`. Keeps all PDF layout, character normalisation, pagination, and drawing logic out of React components.
+- **`backend/index.js`** — Configures Express 5, loads `backend/.env` via `fileURLToPath`, enforces a `100kb` JSON body limit and `20,000`-character input cap, exposes `GET /api/health` and `POST /api/analyse`, and returns safe error messages without leaking stack traces or keys.
+- **`backend/services/gemini.js`** — Encapsulates the `@google/genai` SDK call, model name (`gemini-3.5-flash-lite`), strict anti-assumption system instructions, and structured output JSON schema.
+- **`backend/services/validateAnalysis.js`** — Validates the returned JSON shape, verifies supporting quotes verbatim against `rawRequest`, discards fabricated quotes, assigns unique server-side IDs, and enforces frontend contract defaults.
 
 ## 8. Frontend Architecture and React Components
 
@@ -146,19 +148,19 @@ The Express 5 backend keeps the Gemini API key strictly server-side and acts as 
 Browser (React)
    │  POST /api/analyse  { rawRequest }
    ▼
-server/index.js
+backend/index.js
    │  1. Validate non-empty string (<= 20,000 chars)
-   │  2. analyseProjectRequest(rawRequest)  [server/services/gemini.js]
-   │  3. validateAnalysis(raw, rawRequest)  [server/services/validateAnalysis.js]
+   │  2. analyseProjectRequest(rawRequest)  [backend/services/gemini.js]
+   │  3. validateAnalysis(raw, rawRequest)  [backend/services/validateAnalysis.js]
    ▼
 Validated JSON response  ──►  Browser (React state)
 ```
 
-`server/index.js` resolves `server/.env` relative to its own file path using `fileURLToPath(import.meta.url)` and `path.dirname(...)`, so environment variables load reliably whether Node is launched from `server/` or from the repository root.
+`backend/index.js` resolves `backend/.env` relative to its own file path using `fileURLToPath(import.meta.url)` and `path.dirname(...)`, so environment variables load reliably whether Node is launched from `backend/` or from the repository root.
 
 ## 10. Gemini API Integration and Analysis Process
 
-In `server/services/gemini.js`:
+In `backend/services/gemini.js`:
 
 - Reads `process.env.GEMINI_API_KEY` inside `analyseProjectRequest()` (not at module load time) and throws a safe `MISSING_API_KEY` error if absent.
 - Calls `ai.models.generateContent(...)` using model **`gemini-3.5-flash-lite`** and **`temperature: 0.1`** for faithful, low-hallucination extraction.
@@ -175,7 +177,7 @@ The system instructions also forbid inventing budgets, deadlines, pages, or stan
 
 ## 12. Evidence Validation and Protection Against Fabricated Quotes
 
-`server/services/validateAnalysis.js` enforces strict checks before any response reaches React:
+`backend/services/validateAnalysis.js` enforces strict checks before any response reaches React:
 
 1. **Structural validation:** Verifies `summary` is a non-empty string, `confirmed` / `unclear` / `missing` / `questions` are arrays, and `draftBrief` contains all required string fields plus a `deliverables` array.
 2. **Normalised quote matching:** Collapses whitespace, converts curly quotes to straight quotes, lowercases both strings, and verifies that each `confirmed` and `unclear` `quote` (minimum 3 characters) exists inside the original request.
@@ -196,7 +198,7 @@ Because edits update only `draftBrief`, the original `analysis` response object 
 
 ## 14. PDF Generation and Export Process
 
-`client/src/utils/exportPdf.js` builds an A4 editorial consulting-style report using `jsPDF`:
+`frontend/src/utils/exportPdf.js` builds an A4 editorial consulting-style report using `jsPDF`:
 
 - **Typography & Palette:** `times` (serif) for branding, prominent `26pt` project title, section headings, and verbatim quotes; `helvetica` (sans-serif) for body copy, metadata, and explanations; warm charcoal, muted terracotta, forest green, warm ochre, and rust accents matching the web app.
 - **Included Sections:** Cover header + metrics strip (`Confirmed`, `Unclear`, `Missing`, `Client Questions`), Analysis Summary, Project Objective, Scope & Boundaries, Timeline & Budget Notes, Deliverables Checklist (vector checkboxes + `[Complete]` / `[Pending]` labels), Confirmed / Unclear / Missing requirement cards (with indented quote rails visually distinct from explanations), Client Questions grouped by priority, and verbatim Original Client Request.
@@ -206,7 +208,7 @@ Because edits update only `draftBrief`, the original `analysis` response object 
 
 ## 15. Environment Variable Configuration
 
-Create `server/.env` by copying the template `server/.env.example`:
+Create `backend/.env` by copying the template `backend/.env.example`:
 
 ```text
 GEMINI_API_KEY=your_api_key_here
@@ -222,10 +224,10 @@ PORT=3001
 1. Visit **Google AI Studio** (`https://aistudio.google.com/`).
 2. Sign in with your Google account.
 3. Open **Get API key** and create a new API key for your project.
-4. Paste it into your local `server/.env` file as `GEMINI_API_KEY=...` (do not add quotes around the key).
+4. Paste it into your local `backend/.env` file as `GEMINI_API_KEY=...` (do not add quotes around the key).
 5. Restart the backend server if it is already running.
 
-`server/.env.example` exists solely as a safe, shareable template showing which variable names are needed—never put real keys in `.env.example` or commit `server/.env`.
+`backend/.env.example` exists solely as a safe, shareable template showing which variable names are needed—never put real keys in `.env.example` or commit `backend/.env`.
 
 ## 16. Installation Instructions (From a Fresh Clone)
 
@@ -237,15 +239,15 @@ git clone <your-repo-url>
 cd briefready
 
 # 2. Install backend dependencies
-cd server
+cd backend
 npm install
 
 # 3. Create your local environment file from the template
 Copy-Item .env.example .env
-# Now open server\.env and replace your_api_key_here with your real Gemini API key
+# Now open backend\.env and replace your_api_key_here with your real Gemini API key
 
 # 4. Install frontend dependencies
-cd ..\client
+cd ..\frontend
 npm install
 ```
 
@@ -254,7 +256,7 @@ npm install
 **Terminal 1 — Backend (Express server):**
 
 ```powershell
-cd server
+cd backend
 npm run dev
 ```
 
@@ -263,7 +265,7 @@ Runs on `http://localhost:3001` (verify with `http://localhost:3001/api/health`)
 **Terminal 2 — Frontend (React + Vite):**
 
 ```powershell
-cd client
+cd frontend
 npm run dev
 ```
 
@@ -271,14 +273,14 @@ Starts the Vite dev server and prints the local URL (typically `http://localhost
 
 ## 18. Available npm Scripts
 
-### Inside `client/`
+### Inside `frontend/`
 | Command | Underlying Script | Purpose |
 | --- | --- | --- |
 | `npm run dev` | `vite` | Starts the local frontend development server with Hot Module Replacement. |
-| `npm run build` | `vite build` | Bundles the production frontend into `client/dist/`. |
+| `npm run build` | `vite build` | Bundles the production frontend into `frontend/dist/`. |
 | `npm run preview` | `vite preview` | Serves the production build locally for inspection. |
 
-### Inside `server/`
+### Inside `backend/`
 | Command | Underlying Script | Purpose |
 | --- | --- | --- |
 | `npm start` | `node index.js` | Starts the Express backend once. |
@@ -377,12 +379,12 @@ There is no automated test runner package installed; verification is performed u
 
 ```powershell
 # Syntax check backend files (from project root)
-node --check server/index.js
-node --check server/services/gemini.js
-node --check server/services/validateAnalysis.js
+node --check backend/index.js
+node --check backend/services/gemini.js
+node --check backend/services/validateAnalysis.js
 
 # Build the frontend for production
-npm --prefix client run build
+npm --prefix frontend run build
 
 # Health check (while backend is running)
 Invoke-RestMethod http://localhost:3001/api/health
@@ -399,26 +401,26 @@ Invoke-RestMethod http://localhost:3001/api/health
 
 ## 21. Common Errors and Troubleshooting
 
-- **"Unable to reach the BriefReady server at http://localhost:3001"** — Confirm the backend terminal is running (`cd server` then `npm run dev`) and listening on port `3001`.
-- **`503` — Analysis service not configured** — Ensure `server/.env` exists (copied from `server/.env.example`) and contains a non-empty `GEMINI_API_KEY`, then restart the backend.
+- **"Unable to reach the BriefReady server at http://localhost:3001"** — Confirm the backend terminal is running (`cd backend` then `npm run dev`) and listening on port `3001`.
+- **`503` — Analysis service not configured** — Ensure `backend/.env` exists (copied from `backend/.env.example`) and contains a non-empty `GEMINI_API_KEY`, then restart the backend.
 - **`429` — Rate limit or quota reached** — Free-tier Gemini keys enforce per-minute/daily limits; wait briefly and click **Try again**.
-- **`502` — Unable to authenticate with the AI service** — Verify your `GEMINI_API_KEY` is valid and has no extra quotes or trailing spaces in `server/.env`.
-- **Model `404` errors** — If Google retires a model name in the future, update `GEMINI_MODEL` in `server/services/gemini.js` to a currently supported model.
+- **`502` — Unable to authenticate with the AI service** — Verify your `GEMINI_API_KEY` is valid and has no extra quotes or trailing spaces in `backend/.env`.
+- **Model `404` errors** — If Google retires a model name in the future, update `GEMINI_MODEL` in `backend/services/gemini.js` to a currently supported model.
 - **`npm install` fails or Node version mismatch** — Check `node -v`; `@google/genai` `3.12.0` requires Node.js `22.0.0` or newer.
 - **Vite build chunk-size warning** — Vite warns that the main JS bundle exceeds `500 kB` because `jsPDF` is statically imported. This warning is non-blocking.
 
 ## 22. Security Considerations
 
-- **API key stays strictly server-side:** `GEMINI_API_KEY` is read only in `server/services/gemini.js` via `process.env.GEMINI_API_KEY`. It is never imported, bundled, or exposed in `client/`.
-- **Git exclusion:** `.gitignore` ignores `.env` and `.env.*` while keeping `.env.example`. Always run `git status` before pushing to verify `server/.env` is not staged.
-- **Safe error responses:** `server/index.js` returns generic, meaningful messages and never returns credentials, raw client text, or stack traces to callers.
+- **API key stays strictly server-side:** `GEMINI_API_KEY` is read only in `backend/services/gemini.js` via `process.env.GEMINI_API_KEY`. It is never imported, bundled, or exposed in `frontend/`.
+- **Git exclusion:** `.gitignore` ignores `.env` and `.env.*` while keeping `.env.example`. Always run `git status` before pushing to verify `backend/.env` is not staged.
+- **Safe error responses:** `backend/index.js` returns generic, meaningful messages and never returns credentials, raw client text, or stack traces to callers.
 - **Prompt boundary:** Pasted client requests are delimited inside `<client_request>` tags to reduce prompt-injection risk against classification rules.
 - **Input limits:** Express caps JSON bodies at `100kb` and rejects `rawRequest` inputs longer than `20,000` characters.
 
 ## 23. Current Limitations
 
 - **No persistence or user accounts:** Requests, analyses, and brief edits live only in React state for the current browser session and reset on page refresh.
-- **Hardcoded local API URL:** `client/src/App.jsx` posts directly to `http://localhost:3001/api/analyse`; deploying to production will require configuring an environment-based frontend API URL (e.g., `VITE_API_URL`) and restricting CORS origins.
+- **Hardcoded local API URL:** `frontend/src/App.jsx` posts directly to `http://localhost:3001/api/analyse`; deploying to production will require configuring an environment-based frontend API URL (e.g., `VITE_API_URL`) and restricting CORS origins.
 - **Standard PDF font encoding:** Built-in `jsPDF` fonts (`times` / `helvetica`) support ASCII and Latin-1 reliably, so `toPdfSafeText()` normalises smart punctuation and strips emojis and non-Latin scripts (such as Hindi, Arabic, or Japanese).
 - **Static `jsPDF` import:** Produces a non-blocking Vite chunk-size warning (`> 500 kB`) on build.
 - **No automated test suite:** Validation and PDF checks are run with ad-hoc Node scripts and manual browser verification rather than Jest/Vitest.
