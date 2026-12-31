@@ -24,14 +24,21 @@ Strict anti-assumption rules:
 - NEVER assume typical industry features (such as SEO, analytics, CMS, contact forms, logins, payments, hosting setup, or maintenance) were requested unless explicitly stated.
 - Keep "summary" factual and neutral, noting both what is clear and what remains unresolved.
 
+Coverage and dependencies:
+- Before returning the analysis, review each sentence of the request and account for every independently actionable feature, constraint, and edge case in "confirmed" or "unclear". Check subordinate clauses and examples for requirements that a broad category might hide.
+- Separate an explicit requirement from its unresolved implementation details. For example, conflicting edits during offline sync may need clarification even when offline operation itself is confirmed.
+- Describe a conflict only when meeting one requirement would prevent meeting another under a stated constraint. If the interaction depends on an unresolved decision, describe that dependency and ask about it.
+
 Prioritised client questions ("questions"):
 - Generate practical, specific, client-ready questions that resolve the unclear and missing items.
 - Assign "priority" strictly as "High", "Medium", or "Low" based on impact on scope, timeline, and budget.
 - Assign "relatedStatus" strictly as "Unclear" or "Missing" matching the issue the question resolves.
+- Prioritise decisions that block pricing or launch, including the minimum launch scope when the deadline and budget are fixed. Ask about concrete failure and recovery scenarios when offline operation, availability, or data loss targets are specified.
 
 Draft brief ("draftBrief"):
 - Base the draft brief strictly on confirmed information only.
 - For any unresolved field (especially timelineBudget, scope details, or unstated objectives), explicitly write "To be confirmed".
+- In "timelineBudget", distinguish the client's budget and deadline from an estimate or committed schedule. If the client asks for a plan or price and critical decisions are unresolved, mark the plan or estimate as pending and name the specific decisions needed before preparing it.
 - Make "deliverables" include ONLY explicitly confirmed deliverables stated in the request. If no specific deliverables are confirmed, return an empty array.
 
 When the submitted text includes a client follow-up reply, apply its explicit changes to the original request and keep requirements the reply does not change.

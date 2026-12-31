@@ -465,9 +465,13 @@ export function generateAcceptanceCriteria(deliverableText: string): ChecklistIt
     pushUnique('Text remains legible and images fit within the viewport without cropping or overflow.');
   }
 
-  if (/form|contact|enquir|inquir|submit|catering/.test(lower)) {
+  if (/\b(?:forms?|submissions?|submit(?:s|ted|ting)?)\b/.test(lower)) {
     pushUnique('Required fields validate before submission and display clear inline error messages.');
-    pushUnique('Valid submissions trigger confirmation feedback and deliver to the confirmed inbox.');
+    pushUnique('Valid submissions display confirmation feedback.');
+  }
+
+  if (/\binbox\b/.test(lower)) {
+    pushUnique('Valid submissions arrive in the specified inbox.');
   }
 
   if (/menu|price|pricing|product|catalog|catalogue|list|service/.test(lower)) {
@@ -485,8 +489,11 @@ export function generateAcceptanceCriteria(deliverableText: string): ChecklistIt
     pushUnique('Error, cancellation, and confirmation states are clearly communicated to the user.');
   }
 
-  if (/seo|performance|speed|accessibility|test|launch|handoff/.test(lower)) {
+  if (/\bseo\b/.test(lower)) {
     pushUnique('Page titles, meta descriptions, and semantic headings are reviewed before launch.');
+  }
+
+  if (/\b(?:accessib(?:le|ility)|wcag)\b/.test(lower)) {
     pushUnique('Interactive controls are keyboard accessible with clear focus states.');
   }
 

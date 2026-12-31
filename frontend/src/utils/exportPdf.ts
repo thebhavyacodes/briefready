@@ -219,12 +219,8 @@ export function buildBriefPdf({
       const para = paragraphs[pIndex];
 
       if (!para.trim()) {
-        if (y > PAGE.marginTop + 1) {
-          if (y + lineHeight * 0.65 > MAX_Y) {
-            addNewPage();
-          } else {
-            y += lineHeight * 0.65;
-          }
+        if (y > PAGE.marginTop + 1 && y + lineHeight * 0.65 <= MAX_Y) {
+          y += lineHeight * 0.65;
         }
         continue;
       }
@@ -932,19 +928,30 @@ export function buildBriefPdf({
   // =========================================================
   // 8. ORIGINAL CLIENT REQUEST (EXACT WORDING PRESERVED)
   // =========================================================
+  const sourceFontSize = 9.2;
+  const sourceLineHeight = 4.35;
+  const sourceWidth = CONTENT_WIDTH - 4.5;
+  doc.setFont('times', 'normal');
+  doc.setFontSize(sourceFontSize);
+  const sourceHeight = toPdfSafeText(sourceText).split('\n').reduce((height, paragraph) => {
+    const lines = paragraph.trim() ? doc.splitTextToSize(paragraph, sourceWidth).length : 0.65;
+    return height + lines * sourceLineHeight;
+  }, 0);
+  // Keep the source and its heading together when they fit on a fresh page.
+  const sourceFitsOnPage = PAGE.marginTop + 13 + sourceHeight <= MAX_Y;
   drawSectionHeading(
     'Original Client Request',
     'Source message preserved verbatim for reference.',
-    14
+    sourceFitsOnPage ? sourceHeight : 14
   );
   renderWrappedLines(sourceText, {
     font: 'times',
     style: 'normal',
-    size: 9.2,
+    size: sourceFontSize,
     color: COLORS.secondary,
-    lineHeight: 4.35,
+    lineHeight: sourceLineHeight,
     x: PAGE.marginLeft + 4.5,
-    maxWidth: CONTENT_WIDTH - 4.5,
+    maxWidth: sourceWidth,
     leftBarColor: COLORS.borderStrong,
     leftBarX: PAGE.marginLeft + 1,
   });
