@@ -1,6 +1,7 @@
+import type { AnalysisProgressState, DraftBrief, RequirementCounts, ScopeComparison } from '../types';
 import { useState } from 'react';
-import SourceCard from './SourceCard.jsx';
-import AnalysisProgress from './AnalysisProgress.jsx';
+import SourceCard from './SourceCard';
+import AnalysisProgress from './AnalysisProgress';
 
 const CATEGORY_META = {
   added: { label: 'Added', tone: 'confirmed' },
@@ -9,7 +10,7 @@ const CATEGORY_META = {
   unchanged: { label: 'Unchanged', tone: '' },
 };
 
-function ChangeRow({ title, before, after }) {
+function ChangeRow({ title, before, after }: { title: string; before?: string; after?: string }) {
   const unchanged = String(before || '').trim() === String(after || '').trim();
   return (
     <div className="change">
@@ -53,12 +54,31 @@ function ClientReplyPanel({
   isWakingUp = false,
   validationError,
   apiError,
+}: AnalysisProgressState & {
+  originalRequest: string;
+  analysedReply: string;
+  replyText: string;
+  onReplyChange: (value: string) => void;
+  onReanalyse: () => void;
+  onOpenQuestions: () => void;
+  onViewBrief: () => void;
+  openQuestionCount: number;
+  previousDraft: DraftBrief | null;
+  currentBrief: DraftBrief;
+  previousCounts: RequirementCounts | null;
+  currentCounts: RequirementCounts | null;
+  scopeComparison: ScopeComparison | null;
+  highlightedQuote: string;
+  highlightNonce: number;
+  isLoading: boolean;
+  validationError: string;
+  apiError: string;
 }) {
   const [changeFilter, setChangeFilter] = useState('changes');
   const [openSection, setOpenSection] = useState('');
   const hasAppliedReply = Boolean(analysedReply && previousDraft);
 
-  const toggleSection = (id) => {
+  const toggleSection = (id: string) => {
     setOpenSection((current) => (current === id ? '' : id));
   };
 
@@ -428,7 +448,7 @@ function ClientReplyPanel({
                   </span>
                 </button>
 
-                {openSection === 'diff' && (
+                {openSection === 'diff' && previousDraft && (
                   <div className="accordion-body">
                     <div className="changes-list">
                       <ChangeRow

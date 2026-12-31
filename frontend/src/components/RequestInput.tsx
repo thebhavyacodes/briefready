@@ -1,4 +1,5 @@
-import AnalysisProgress from './AnalysisProgress.jsx';
+import type { AnalysisProgressState } from '../types';
+import AnalysisProgress from './AnalysisProgress';
 
 function RequestInput({
   requestText,
@@ -13,6 +14,16 @@ function RequestInput({
   elapsedSeconds = 0,
   isWakingUp = false,
   onRetry,
+}: AnalysisProgressState & {
+  requestText: string;
+  onRequestChange: (value: string) => void;
+  onAnalyse: () => void;
+  onLoadSample: () => void;
+  onOpenProcessing: () => void;
+  validationError: string;
+  apiError: string;
+  isLoading: boolean;
+  onRetry: () => void;
 }) {
   const wordCount = requestText.trim()
     ? requestText.trim().split(/\s+/).length
@@ -123,11 +134,11 @@ function RequestInput({
           </h3>
           <p className="helper">Live backend route</p>
           <p className="route-flow route-flow-compact">
-            Browser → Hosted Express server → Gemini API
+            Browser → Express backend → Gemini or OpenRouter
           </p>
           <p className="helper">
-            Requests go to the hosted server and Gemini API. Your API key stays
-            private on the server.
+            The backend sends the request to Gemini and uses OpenRouter as a
+            fallback when configured. API keys stay on the server.
           </p>
           <button
             type="button"

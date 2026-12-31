@@ -1,6 +1,8 @@
+import type { FormEvent } from 'react';
+import type { Analysis, ApprovalStatus, Assumption, AssumptionDecisions, CriteriaMap, DraftBrief, ScopeComparison, UpdateCriteria } from '../types';
 import { useState } from 'react';
-import ExportButton from './ExportButton.jsx';
-import AcceptanceCriteria from './AcceptanceCriteria.jsx';
+import ExportButton from './ExportButton';
+import AcceptanceCriteria from './AcceptanceCriteria';
 
 function BriefEditor({
   brief,
@@ -17,37 +19,52 @@ function BriefEditor({
   onPreviewBrief,
   onOpenApproval,
   onOpenReply,
+}: {
+  brief: DraftBrief;
+  onBriefChange: (brief: DraftBrief) => void;
+  analysis: Analysis;
+  originalRequest: string;
+  hasReplyApplied: boolean;
+  criteriaByDeliverable: CriteriaMap;
+  onUpdateCriteria: UpdateCriteria;
+  assumptions: Assumption[];
+  assumptionDecisions: AssumptionDecisions;
+  scopeComparison: ScopeComparison | null;
+  approvalStatus: ApprovalStatus | null;
+  onPreviewBrief: () => void;
+  onOpenApproval: () => void;
+  onOpenReply: () => void;
 }) {
   const [newDeliverable, setNewDeliverable] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const handleFieldChange = (field, value) => {
+  const handleFieldChange = <Field extends keyof DraftBrief>(field: Field, value: DraftBrief[Field]) => {
     onBriefChange({
       ...brief,
       [field]: value,
     });
   };
 
-  const handleToggleDeliverable = (id) => {
+  const handleToggleDeliverable = (id: string) => {
     const updated = brief.deliverables.map((item) =>
       item.id === id ? { ...item, done: !item.done } : item
     );
     handleFieldChange('deliverables', updated);
   };
 
-  const handleEditDeliverable = (id, text) => {
+  const handleEditDeliverable = (id: string, text: string) => {
     const updated = brief.deliverables.map((item) =>
       item.id === id ? { ...item, text } : item
     );
     handleFieldChange('deliverables', updated);
   };
 
-  const handleRemoveDeliverable = (id) => {
+  const handleRemoveDeliverable = (id: string) => {
     const updated = brief.deliverables.filter((item) => item.id !== id);
     handleFieldChange('deliverables', updated);
   };
 
-  const handleAddDeliverable = (event) => {
+  const handleAddDeliverable = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = newDeliverable.trim();
     if (!trimmed) return;

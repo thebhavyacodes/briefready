@@ -5,7 +5,7 @@ export const LOADING_STAGES = [
   'Preparing your brief.',
 ];
 
-function AnalysisProgress({ stageIndex, elapsedSeconds, isWakingUp }) {
+function AnalysisProgress({ stageIndex, elapsedSeconds, isWakingUp }: { stageIndex: number; elapsedSeconds: number; isWakingUp: boolean }) {
   const safeIndex = Math.min(Math.max(stageIndex, 0), LOADING_STAGES.length - 1);
   const progressPercent = Math.min(
     ((safeIndex + 0.5) / LOADING_STAGES.length) * 100,

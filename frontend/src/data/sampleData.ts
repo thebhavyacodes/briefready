@@ -1,3 +1,5 @@
+import type { Analysis } from '../types';
+
 export const SAMPLE_REQUEST = `Hi team,
 
 We're Hearth & Grain, a small neighborhood bakery opening our second location this autumn. We need a new website that replaces our outdated one-page site.
@@ -11,7 +13,7 @@ Let us know if you can help and how soon we could get started.
 Thanks,
 Maya`;
 
-export const SAMPLE_ANALYSIS = {
+export const SAMPLE_ANALYSIS: Analysis = {
   isDemoData: true,
   summary:
     'Hearth & Grain needs a mobile-friendly website replacing their existing one-page site ahead of their second location opening. Core functionality is clear (menu, hours/directions for two shops, and catering inquiry form), while visual direction, cake pre-ordering scope, timeline, budget, and content-editing needs require clarification before quoting.',

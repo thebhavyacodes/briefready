@@ -1,6 +1,8 @@
+import type { MouseEvent } from 'react';
+import type { Analysis, ApprovalStatus, Assumption, AssumptionDecisions, CopyText, CriteriaMap, DraftBrief, ScopeComparison } from '../types';
 import { useEffect, useRef } from 'react';
-import ExportButton from './ExportButton.jsx';
-import { formatApprovalSummaryPlainText } from '../utils/scopeIntelligence.js';
+import ExportButton from './ExportButton';
+import { formatApprovalSummaryPlainText } from '../utils/scopeIntelligence';
 
 function ApprovalPreviewDialog({
   open,
@@ -14,8 +16,20 @@ function ApprovalPreviewDialog({
   scopeComparison,
   approvalStatus,
   onCopyText,
+}: {
+  open: boolean;
+  onClose: () => void;
+  analysis: Analysis | null;
+  draftBrief: DraftBrief | null;
+  originalRequest: string;
+  criteriaByDeliverable: CriteriaMap;
+  assumptions: Assumption[];
+  assumptionDecisions: AssumptionDecisions;
+  scopeComparison: ScopeComparison | null;
+  approvalStatus: ApprovalStatus | null;
+  onCopyText: CopyText;
 }) {
-  const dialogRef = useRef(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const el = dialogRef.current;
@@ -27,9 +41,9 @@ function ApprovalPreviewDialog({
     }
   }, [open]);
 
-  if (!analysis || !draftBrief) return null;
+  if (!analysis || !draftBrief || !approvalStatus) return null;
 
-  const handleBackdropClick = (event) => {
+  const handleBackdropClick = (event: MouseEvent<HTMLDialogElement>) => {
     if (event.target === dialogRef.current) onClose();
   };
 

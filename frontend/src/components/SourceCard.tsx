@@ -1,8 +1,9 @@
+import type { RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
 const PREVIEW_CHAR_LIMIT = 240;
 
-function getPreviewText(text) {
+function getPreviewText(text: string) {
   if (text.length <= PREVIEW_CHAR_LIMIT) return text;
   const slice = text.slice(0, PREVIEW_CHAR_LIMIT);
   const lastSpace = slice.lastIndexOf(' ');
@@ -13,7 +14,7 @@ function getPreviewText(text) {
  * Finds a quote inside text using case-insensitive whitespace-normalised matching,
  * returning the exact [start, end] range in the original string so original wording stays intact.
  */
-function findQuoteRange(text, quote) {
+function findQuoteRange(text: string, quote: string) {
   if (!text || !quote) return null;
 
   const exactIndex = text.indexOf(quote);
@@ -55,7 +56,7 @@ function findQuoteRange(text, quote) {
   return null;
 }
 
-function renderHighlightedText(text, quote, markRef) {
+function renderHighlightedText(text: string, quote: string, markRef: RefObject<HTMLElement | null>) {
   const range = findQuoteRange(text, quote);
   if (!range) return text;
 
@@ -75,9 +76,16 @@ function SourceCard({
   highlightNonce = 0,
   showHint = false,
   alwaysExpand = false,
+}: {
+  originalRequest: string;
+  clientReply?: string;
+  highlightedQuote?: string;
+  highlightNonce?: number;
+  showHint?: boolean;
+  alwaysExpand?: boolean;
 }) {
   const [isExpanded, setIsExpanded] = useState(alwaysExpand);
-  const markRef = useRef(null);
+  const markRef = useRef<HTMLElement>(null);
 
   const isLong = originalRequest.length > PREVIEW_CHAR_LIMIT;
   const matchInRequest = highlightedQuote

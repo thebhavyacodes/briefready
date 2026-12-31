@@ -1,15 +1,16 @@
+import type { CopyText, Question } from '../types';
 import { useState } from 'react';
 
 const TOP_VISIBLE_COUNT = 3;
-const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
+const PRIORITY_ORDER = { High: 0, Medium: 1, Low: 2 };
 
-function QuestionList({ questions, onCopySingle, onPreviewAll }) {
-  const [copiedId, setCopiedId] = useState(null);
+function QuestionList({ questions, onCopySingle, onPreviewAll }: { questions: Question[]; onCopySingle: CopyText; onPreviewAll: () => void }) {
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
 
   const sortedQuestions = [...questions].sort((a, b) => {
-    const rankA = PRIORITY_ORDER[String(a.priority || '').toLowerCase()] ?? 3;
-    const rankB = PRIORITY_ORDER[String(b.priority || '').toLowerCase()] ?? 3;
+    const rankA = PRIORITY_ORDER[a.priority] ?? 3;
+    const rankB = PRIORITY_ORDER[b.priority] ?? 3;
     return rankA - rankB;
   });
 
@@ -20,7 +21,7 @@ function QuestionList({ questions, onCopySingle, onPreviewAll }) {
       : sortedQuestions;
   const hiddenCount = sortedQuestions.length - TOP_VISIBLE_COUNT;
 
-  const handleSingleCopy = async (question) => {
+  const handleSingleCopy = async (question: Question) => {
     const ok = await onCopySingle(question.text);
     if (ok) {
       setCopiedId(question.id);

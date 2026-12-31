@@ -1,3 +1,26 @@
+import type { Analysis, CriteriaMap, DraftBrief, ReviewExtras } from '../types';
+
+type Color = [number, number, number];
+
+export interface BriefPdfInput extends ReviewExtras {
+  analysis: Analysis;
+  draftBrief: DraftBrief;
+  originalRequest: string;
+  acceptanceCriteria?: CriteriaMap | null;
+}
+
+interface TextStyle {
+  font?: string;
+  style?: string;
+  size?: number;
+  color?: Color;
+  lineHeight?: number;
+  x?: number;
+  maxWidth?: number;
+  leftBarColor?: Color | null;
+  leftBarX?: number;
+}
+
 import { jsPDF } from 'jspdf';
 
 // Editorial consulting-report palette matching BriefReady's CSS identity
@@ -16,7 +39,7 @@ const COLORS = {
   unclearBg: [251, 245, 234],
   missing: [143, 53, 35],      // #8f3523 muted rust
   missingBg: [249, 238, 234],
-};
+} satisfies Record<string, Color>;
 
 // A4 portrait dimensions (mm) with equal side margins
 const PAGE = {
@@ -62,7 +85,7 @@ const SPACE = {
  * Normalise smart punctuation and characters outside WinAnsi/Latin-1
  * so built-in PDF fonts render crisply without garbled glyphs.
  */
-function toPdfSafeText(value) {
+function toPdfSafeText(value: unknown) {
   if (typeof value !== 'string') return '';
   return value
     .replace(/\r\n/g, '\n')
@@ -81,7 +104,7 @@ function toPdfSafeText(value) {
 /**
  * Generate a safe, readable PDF filename from the edited project title.
  */
-export function buildPdfFilename(projectTitle) {
+export function buildPdfFilename(projectTitle: string) {
   const safe = toPdfSafeText(projectTitle)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -117,7 +140,7 @@ export function buildBriefPdf({
   assumptionDecisions = null,
   scopeComparison = null,
   approvalStatus = null,
-}) {
+}: BriefPdfInput) {
   if (!analysis || typeof analysis !== 'object') {
     throw new Error('Analysis data is missing. Please analyse a request first.');
   }
@@ -159,13 +182,13 @@ export function buildBriefPdf({
     y = PAGE.marginTop;
   };
 
-  const ensureSpace = (neededHeight) => {
+  const ensureSpace = (neededHeight: number) => {
     if (y + neededHeight > MAX_Y) {
       addNewPage();
     }
   };
 
-  const drawHorizontalRule = (posY, color = COLORS.border, lineWidth = 0.25) => {
+  const drawHorizontalRule = (posY: number, color = COLORS.border, lineWidth = 0.25) => {
     doc.setDrawColor(...color);
     doc.setLineWidth(lineWidth);
     doc.line(PAGE.marginLeft, posY, PAGE.width - PAGE.marginRight, posY);
@@ -173,7 +196,7 @@ export function buildBriefPdf({
 
   // Stream text line-by-line across pages so long content never clips
   const renderWrappedLines = (
-    text,
+    text: string,
     {
       font = 'helvetica',
       style = 'normal',
@@ -184,7 +207,7 @@ export function buildBriefPdf({
       maxWidth = CONTENT_WIDTH,
       leftBarColor = null,
       leftBarX = PAGE.marginLeft,
-    } = {}
+    }: TextStyle = {}
   ) => {
     doc.setFont(font, style);
     doc.setFontSize(size);
@@ -206,7 +229,7 @@ export function buildBriefPdf({
         continue;
       }
 
-      const lines = doc.splitTextToSize(para, maxWidth);
+      const lines: string[] = doc.splitTextToSize(para, maxWidth);
       for (const line of lines) {
         if (y + lineHeight > MAX_Y) {
           addNewPage();
@@ -226,7 +249,7 @@ export function buildBriefPdf({
   };
 
   // Consistent consulting-report section header with orphan protection
-  const drawSectionHeading = (title, subtitle = '', minBodyHeight = 14) => {
+  const drawSectionHeading = (title: string, subtitle = '', minBodyHeight = 14) => {
     const headerBlockHeight = subtitle ? 13 : 9;
     const isAtPageTop = y <= PAGE.marginTop + 2;
     const topGap = isAtPageTop ? 0 : SPACE.sectionTop;
@@ -255,7 +278,7 @@ export function buildBriefPdf({
     }
   };
 
-  const drawEmptyNote = (message) => {
+  const drawEmptyNote = (message: string) => {
     ensureSpace(10.5);
     doc.setFillColor(...COLORS.surface);
     doc.setDrawColor(...COLORS.border);
@@ -270,7 +293,13 @@ export function buildBriefPdf({
   };
 
   // Editorial requirement card with visually separated quote rail vs explanation
-  const drawRequirementCard = ({ title, quote, reason, accentColor, bgColor }) => {
+  const drawRequirementCard = ({ title, quote, reason, accentColor, bgColor }: {
+    title: string;
+    quote?: string;
+    reason?: string;
+    accentColor: Color;
+    bgColor: Color;
+  }) => {
     const leftStripe = 1.4;
     const contentX = PAGE.marginLeft + leftStripe + SPACE.cardPadX;
     const innerWidth = CONTENT_WIDTH - leftStripe - SPACE.cardPadX * 2;
@@ -601,7 +630,7 @@ export function buildBriefPdf({
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(TYPE.body);
       const itemWidth = CONTENT_WIDTH - 30;
-      const lines = doc.splitTextToSize(text, itemWidth);
+      const lines: string[] = doc.splitTextToSize(text, itemWidth);
       const rowHeight = Math.max(6.8, lines.length * 4.2 + 2.6);
 
       ensureSpace(rowHeight + 1);
@@ -654,12 +683,9 @@ export function buildBriefPdf({
       drawHorizontalRule(y - 3.4, COLORS.border, 0.15);
 
       // Include acceptance criteria connected to this deliverable when available
-      const itemCriteria =
-        acceptanceCriteria && Array.isArray(acceptanceCriteria[item.id])
-          ? acceptanceCriteria[item.id].filter(
-              (c) => toPdfSafeText(c?.text).trim().length > 0
-            )
-          : [];
+      const itemCriteria = (acceptanceCriteria?.[item.id] ?? []).filter(
+        (criterion) => toPdfSafeText(criterion.text).trim().length > 0
+      );
 
       if (itemCriteria.length > 0) {
         y += 0.8;
@@ -668,7 +694,7 @@ export function buildBriefPdf({
           const cDone = criterion.done === true;
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(8.0);
-          const cLines = doc.splitTextToSize(
+          const cLines: string[] = doc.splitTextToSize(
             `${cDone ? '[x]' : '[ ]'}  ${cText}`,
             CONTENT_WIDTH - 14
           );
@@ -799,7 +825,7 @@ export function buildBriefPdf({
 
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(TYPE.body - 0.1);
-        const lines = doc.splitTextToSize(qText, maxQuestionWidth);
+        const lines: string[] = doc.splitTextToSize(qText, maxQuestionWidth);
         const needed = lines.length * 4.1 + 2.2;
         ensureSpace(needed);
 
@@ -978,7 +1004,7 @@ export function buildBriefPdf({
 /**
  * Generates and downloads the project brief PDF in the browser.
  */
-export function exportBriefToPdf(payload) {
+export function exportBriefToPdf(payload: BriefPdfInput) {
   const { doc, filename } = buildBriefPdf(payload);
   doc.save(filename);
   return filename;

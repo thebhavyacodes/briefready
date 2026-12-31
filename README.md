@@ -24,33 +24,27 @@ BriefReady addresses these issues by combining a structured Gemini API analysis 
 
 ## 3. Main Features
 
-- **Editorial Three-Stage Workflow** — Calm, distraction-free progression from `01 Welcome` → `02 Request` → `03 Analysis` with clickable progress navigation.
+- **Four-Stage Workflow** — Request → Scope Review → Draft Brief → Client Reply.
 - **Controlled Project Request Screen** — Paste any client request, load the built-in Hearth & Grain example request, view live word count, and see clear inline validation and API error messages with retry support.
-- **Evidence-Backed AI Analysis** — Calls Google's Gemini API (`gemini-3.5-flash-lite`) via the Express backend to return structured JSON separating **Confirmed**, **Unclear**, and **Missing** items.
+- **Evidence-Backed AI Analysis** — The Express backend classifies **Confirmed**, **Unclear**, and **Missing** requirements and tries alternate Gemini models before OpenRouter.
 - **Server-Side Quote Verification** — Validates every `Confirmed` and `Unclear` quotation against the original pasted request (normalising whitespace, case, and smart quotes) and downgrades unsupported claims so fabricated quotes are never retained.
 - **Interactive Data Visualisations** — Pure SVG/CSS donut chart (requirements by status) and horizontal bar chart (unresolved client questions by priority), computed dynamically from the live analysis object.
 - **Compact Reference Sidebar** — Displays a collapsible **Original Request** card (exact wording preserved) and a scrollable **Client Questions** card with one-click **Copy** and **Copy all** actions.
 - **Editable Draft Brief & Deliverables Checklist** — Edit the project title, objective, scope & boundaries, and timeline/budget notes. Add, edit, remove, and check off deliverables with live completion counts. Changes never mutate the original API response.
-- **Editorial PDF Export** — Generates and downloads a formatted, paginated A4 PDF using `jsPDF` containing the live analysis, current edited brief state, vector checklist statuses, priority-grouped questions, and verbatim original request.
+- **Editorial PDF Export** — Generates and downloads a formatted, paginated A4 PDF using `jsPDF` containing the live analysis, current edited brief state, vector checklist statuses, priority-grouped questions, and verbatim original request. It also includes acceptance criteria, assumptions, scope changes, and approval readiness.
 - **Demo Data Honesty** — The UI and PDF show a `DEMO DATA` notice strictly when `analysis.isDemoData === true`. Live Gemini responses return `isDemoData: false` and never display a demo banner.
 
 ## 4. Complete User Workflow
 
-1. **Stage 1 — Welcome (`WelcomePage.jsx`)**
-   - Displays BriefReady branding, the headline *"A clearer start to every project."*, the supporting text *"Organise client expectations, define project scope and identify what needs clarification before work begins."*, a concise three-step overview (`01 Share your request`, `02 Review the analysis`, `03 Build your brief`), and the **Let's get started →** button.
-2. **Stage 2 — Project Request (`RequestInput.jsx`)**
-   - User pastes a client message or clicks **Load example request** (loads `SAMPLE_REQUEST`).
-   - Clicking **Analyse Request** validates that the input is non-empty, disables inputs to prevent duplicate submissions, shows a loading indicator, and sends `POST http://localhost:3001/api/analyse` with `{ "rawRequest": "..." }`.
-   - Navigation to Stage 3 happens only after a valid response is received. On error, the user stays on Stage 2 with a clear message and **Try again** button (demo data is never substituted).
-3. **Stage 3 — Analysis Workspace (`App.jsx` + `AnalysisPanel.jsx`)**
-   - **Left sidebar (~27% desktop width):** Collapsible **Original Request** card (auto-collapsed past 220 characters) and compact **Client Questions** list with `High` / `Medium` / `Low` labels and clipboard copy buttons.
-   - **Main area (~73% desktop width):** Analysis summary, status metric cards, `RequirementChart`, separated **Confirmed** / **Unclear** / **Missing** sections, `BriefEditor` with deliverables checklist, and `ExportButton`.
-   - **Navigation preservation:** Moving back to Stage 2 via **← Edit Request** or `02 Request` keeps the original request, analysis, and edited brief intact in React state for the current session.
+1. **Request**. Paste the original client request or load the example.
+2. **Scope Review**. Review the summary, classifications, confidence labels, source evidence, open questions, and assumptions.
+3. **Draft Brief**. Edit the brief and deliverable acceptance criteria, view the client approval preview, or export a PDF.
+4. **Client Reply**. Paste a follow-up to compare added, modified, removed, and unchanged requirements against the original analysis.
 
 ## 5. Technology Stack and Dependencies
 
 ### Runtime Requirements
-- **Node.js `>= 22.0.0`** (required by `@google/genai` `3.12.0`; developed and tested on Node.js `v24.21.0`).
+- **Node.js 24** (tested with Node.js 24). Both packages use TypeScript.
 - **npm** (tested on `12.2.0`).
 
 ### Frontend (`frontend/package.json`)
@@ -74,7 +68,7 @@ BriefReady addresses these issues by combining a structured Gemini API analysis 
 
 ## 6. Actual Project Folder Structure
 
-Set the project root to `frontend/` for the static Vite site and to `backend/` for the Express service in any hosting dashboard that builds these packages separately. The frontend build output is `dist/`.
+Set the project root to `frontend/` for the static Vite site and to `backend/` for the Express service in any hosting dashboard that builds these packages separately. The frontend build output is `dist/`. Install backend build dependencies with `npm ci --include=dev` before running `npm start`.
 
 ```text
 briefready/
@@ -85,87 +79,77 @@ briefready/
 │   ├── index.html                    # HTML entry point & Google Fonts links
 │   ├── package.json                  # Frontend dependencies and scripts
 │   ├── package-lock.json
-│   ├── vite.config.js                # Vite configuration with React plugin
+│   ├── vite.config.ts                # Vite configuration with React plugin
 │   └── src/
-│       ├── main.jsx                  # React entry point mounting <App />
-│       ├── App.jsx                   # Top-level state, API call, 3-stage navigation
+│       ├── main.tsx                  # React entry point mounting <App />
+│       ├── App.tsx                   # Top-level state, API call, four-stage navigation
+│       ├── types.ts                # Frontend analysis and workflow types
 │       ├── components/
-│       │   ├── Header.jsx            # Brand mark and 01/02/03 progress stepper
-│       │   ├── WelcomePage.jsx       # Stage 1 welcome screen
-│       │   ├── RequestInput.jsx      # Stage 2 controlled textarea, loading & error UI
-│       │   ├── AnalysisPanel.jsx     # Stage 3 main analysis area & brief composition
-│       │   ├── RequirementChart.jsx  # SVG donut chart & priority horizontal bar chart
-│       │   ├── QuestionList.jsx      # Compact sidebar questions with Copy / Copy all
-│       │   ├── BriefEditor.jsx       # Editable brief fields & deliverables checklist
-│       │   └── ExportButton.jsx      # PDF export trigger, loading & status messages
+│       │   ├── Header.tsx            # Brand mark and 01/02/03 progress stepper
+│       │   ├── WelcomePage.tsx       # Welcome screen
+│       │   ├── RequestInput.tsx      # Request textarea, loading & error UI
+│       │   ├── AnalysisPanel.tsx     # Scope Review dashboard
+│       │   ├── RequirementChart.tsx  # SVG donut chart & priority horizontal bar chart
+│       │   ├── QuestionList.tsx      # Compact sidebar questions with Copy / Copy all
+│       │   ├── BriefEditor.tsx       # Editable brief fields & deliverables checklist
+│       │   └── ExportButton.tsx      # PDF export trigger, loading & status messages
 │       ├── data/
-│       │   └── sampleData.js         # SAMPLE_REQUEST & SAMPLE_ANALYSIS reference data
+│       │   └── sampleData.ts         # SAMPLE_REQUEST & SAMPLE_ANALYSIS reference data
 │       ├── styles/
 │       │   └── App.css               # Editorial design tokens & responsive layouts
 │       └── utils/
-│           └── exportPdf.js          # jsPDF document builder, pagination & filename helper
+│           └── exportPdf.ts          # jsPDF document builder, pagination & filename helper
 └── backend/                           # Node.js + Express backend
     ├── .env                          # Local secrets (gitignored — create from .env.example)
     ├── .env.example                  # Template showing required environment variables
-    ├── index.js                      # Express app, dotenv loader, /api/health, /api/analyse
-    ├── package.json                  # Backend dependencies and scripts
+    ├── package.json
     ├── package-lock.json
-    └── services/
-        ├── gemini.js                 # Gemini API client, system prompt & JSON schema
-        └── validateAnalysis.js       # Structure validator & verbatim quote verifier
+    ├── tsconfig.json
+    ├── src/
+    │   ├── index.ts                  # Express startup and environment loading
+    │   ├── app.ts                    # /api/health and /api/analyse
+    │   └── services/
+    │       ├── analyseProjectRequest.ts  # Gemini and OpenRouter fallback
+    │       ├── analysisPrompt.ts         # Analysis instructions and schema
+    │       └── validateAnalysis.ts       # Structure and evidence validation
+    └── test/
+        └── analysis.test.ts
 ```
 
 ## 7. Explanation of Important Folders and Files
 
 - **`.gitignore`** — Prevents `node_modules/`, `.env`, `.env.*` (while keeping `.env.example`), `dist/`, `build/`, logs, and editor folders from being committed to Git.
-- **`frontend/src/App.jsx`** — Owns shared application state (`stage`, `requestText`, `submittedRequest`, `analysis`, `draftBrief`, `validationError`, `apiError`, `isLoading`, `isRequestExpanded`) and handles `POST http://localhost:3001/api/analyse`.
-- **`frontend/src/data/sampleData.js`** — Exports `SAMPLE_REQUEST` (used by the **Load example request** button) and `SAMPLE_ANALYSIS` (reference schema shape; no longer substituted for live requests).
-- **`frontend/src/utils/exportPdf.js`** — Exports `buildBriefPdf`, `exportBriefToPdf`, and `buildPdfFilename`. Keeps all PDF layout, character normalisation, pagination, and drawing logic out of React components.
-- **`backend/index.js`** — Configures Express 5, loads `backend/.env` via `fileURLToPath`, enforces a `100kb` JSON body limit and `20,000`-character input cap, exposes `GET /api/health` and `POST /api/analyse`, and returns safe error messages without leaking stack traces or keys.
-- **`backend/services/gemini.js`** — Encapsulates the `@google/genai` SDK call, model name (`gemini-3.5-flash-lite`), strict anti-assumption system instructions, and structured output JSON schema.
-- **`backend/services/validateAnalysis.js`** — Validates the returned JSON shape, verifies supporting quotes verbatim against `rawRequest`, discards fabricated quotes, assigns unique server-side IDs, and enforces frontend contract defaults.
+- **`frontend/src/App.tsx`** — Owns shared application state (`stage`, `requestText`, `submittedRequest`, `analysis`, `draftBrief`, `validationError`, `apiError`, `isLoading`, `isRequestExpanded`) and calls the configured backend’s `POST /api/analyse`.
+- **`frontend/src/data/sampleData.ts`** — Exports `SAMPLE_REQUEST` (used by the **Load example request** button) and `SAMPLE_ANALYSIS` (reference schema shape; no longer substituted for live requests).
+- **`frontend/src/utils/exportPdf.ts`** — Exports `buildBriefPdf`, `exportBriefToPdf`, and `buildPdfFilename`. Keeps all PDF layout, character normalisation, pagination, and drawing logic out of React components.
+- **`backend/src/index.ts`** — Loads `backend/.env` and starts Express. Routes and request limits live in `backend/src/app.ts`.
+- **`backend/src/services/analyseProjectRequest.ts`** — Runs the provider fallback chain and validates each result before returning it.
+- **`backend/src/services/validateAnalysis.ts`** — Validates the returned JSON shape, verifies supporting quotes verbatim against `rawRequest`, discards fabricated quotes, assigns unique server-side IDs, and enforces frontend contract defaults.
 
 ## 8. Frontend Architecture and React Components
 
-All shared state lives in `App.jsx` using React `useState` (no external state library or context needed):
+All shared state lives in `App.tsx` using React `useState` (no external state library or context needed):
 
 | Component | Responsibility |
 | --- | --- |
-| `Header.jsx` | Sticky editorial header with clickable brand button (returns to Stage 1) and interactive `01 Welcome → 02 Request → 03 Analysis` progress stepper on Stages 2 and 3. |
-| `WelcomePage.jsx` | Positive, client-friendly Stage 1 landing page with headline, supporting copy, CTA button, and 3-step explanation. |
-| `RequestInput.jsx` | Stage 2 controlled textarea, example loader, word count, inline validation, API error box with **Try again**, and loading state locking controls to prevent duplicate submits. |
-| `QuestionList.jsx` | Compact scrollable sidebar card listing prioritised follow-up questions with individual **Copy** and **Copy all** clipboard actions (with fallback for older browsers). |
-| `AnalysisPanel.jsx` | Main Stage 3 column rendering conditional `DEMO DATA` banner (`analysis.isDemoData === true`), overview summary, 3 metric cards, `RequirementChart`, `Confirmed` / `Unclear` / `Missing` sections (with empty states), `BriefEditor`, and `ExportButton`. |
-| `RequirementChart.jsx` | Dynamic SVG donut chart (`Requirements by Status`) and CSS horizontal bar chart (`Unresolved Decisions by Priority`) with explicit empty states when counts are zero. |
-| `BriefEditor.jsx` | Editable `Project Title`, `Project Objective`, `Scope & Boundaries`, `Timeline & Budget Notes`, and deliverables checklist (toggle complete, edit inline, delete, add new). |
-| `ExportButton.jsx` | Triggers `exportBriefToPdf` inside a yielded frame so the `"Generating PDF…"` spinner renders, displays safe error messages on failure, and shows the downloaded filename on success. |
+| `Header.tsx` | Brand navigation and the request processing dialog. |
+| `WelcomePage.tsx` | Welcome screen and entry point for the workflow. |
+| `RequestInput.tsx` | Request textarea, example loader, word count, inline validation, API error box with **Try again**, and loading state locking controls to prevent duplicate submits. |
+| `QuestionList.tsx` | Compact scrollable sidebar card listing prioritised follow-up questions with individual **Copy** and **Copy all** clipboard actions (with fallback for older browsers). |
+| `AnalysisPanel.tsx` | Scope Review rendering conditional `DEMO DATA` banner (`analysis.isDemoData === true`), overview summary, 3 metric cards, `RequirementChart`, `Confirmed` / `Unclear` / `Missing` sections (with empty states), `BriefEditor`, and `ExportButton`. |
+| `RequirementChart.tsx` | Dynamic SVG donut chart (`Requirements by Status`) and CSS horizontal bar chart (`Unresolved Decisions by Priority`) with explicit empty states when counts are zero. |
+| `BriefEditor.tsx` | Editable `Project Title`, `Project Objective`, `Scope & Boundaries`, `Timeline & Budget Notes`, and deliverables checklist (toggle complete, edit inline, delete, add new). |
+| `ExportButton.tsx` | Triggers `exportBriefToPdf` inside a yielded frame so the `"Generating PDF…"` spinner renders, displays safe error messages on failure, and shows the downloaded filename on success. |
 
 ## 9. Backend Architecture and API Routes
 
-The Express 5 backend keeps the Gemini API key strictly server-side and acts as a validation boundary between the browser and the AI model:
+The browser sends `POST /api/analyse` to Express. The route checks the body and sends the request to the configured providers. Each candidate response passes the same JSON and quote validation before it reaches the browser.
 
-```text
-Browser (React)
-   │  POST /api/analyse  { rawRequest }
-   ▼
-backend/index.js
-   │  1. Validate non-empty string (<= 20,000 chars)
-   │  2. analyseProjectRequest(rawRequest)  [backend/services/gemini.js]
-   │  3. validateAnalysis(raw, rawRequest)  [backend/services/validateAnalysis.js]
-   ▼
-Validated JSON response  ──►  Browser (React state)
-```
+## 10. AI Model Fallback
 
-`backend/index.js` resolves `backend/.env` relative to its own file path using `fileURLToPath(import.meta.url)` and `path.dirname(...)`, so environment variables load reliably whether Node is launched from `backend/` or from the repository root.
+The default order is `gemini-3.5-flash-lite` → `gemini-3.8-flash` → `gemini-3.6-flash` → `openrouter/free`. Each attempt has a 12-second timeout. A provider error, timeout, incomplete generation, or invalid response advances the chain. If all configured models fail, the API returns `503 AI_UNAVAILABLE` and the app shows an inline retry message.
 
-## 10. Gemini API Integration and Analysis Process
-
-In `backend/services/gemini.js`:
-
-- Reads `process.env.GEMINI_API_KEY` inside `analyseProjectRequest()` (not at module load time) and throws a safe `MISSING_API_KEY` error if absent.
-- Calls `ai.models.generateContent(...)` using model **`gemini-3.5-flash-lite`** and **`temperature: 0.1`** for faithful, low-hallucination extraction.
-- Uses `responseMimeType: 'application/json'` and a strict `responseSchema` defining `summary`, `confirmed`, `unclear`, `missing`, `questions`, and `draftBrief` (including `enum` constraints for `priority` and `relatedStatus`).
-- Wraps pasted client text inside `<client_request>...</client_request>` tags so untrusted client text is treated as data to analyse rather than instructions.
+The fallback sends the submitted client text to OpenRouter when an OpenRouter key is configured and the Gemini models fail. The server also supports running with only an OpenRouter key.
 
 ## 11. How Confirmed, Unclear, and Missing Requirements Are Handled
 
@@ -177,7 +161,7 @@ The system instructions also forbid inventing budgets, deadlines, pages, or stan
 
 ## 12. Evidence Validation and Protection Against Fabricated Quotes
 
-`backend/services/validateAnalysis.js` enforces strict checks before any response reaches React:
+`backend/src/services/validateAnalysis.ts` enforces strict checks before any response reaches React:
 
 1. **Structural validation:** Verifies `summary` is a non-empty string, `confirmed` / `unclear` / `missing` / `questions` are arrays, and `draftBrief` contains all required string fields plus a `deliverables` array.
 2. **Normalised quote matching:** Collapses whitespace, converts curly quotes to straight quotes, lowercases both strings, and verifies that each `confirmed` and `unclear` `quote` (minimum 3 characters) exists inside the original request.
@@ -186,7 +170,7 @@ The system instructions also forbid inventing budgets, deadlines, pages, or stan
 
 ## 13. Editable Draft Brief and Deliverables Functionality
 
-When `App.jsx` receives a validated response, it stores the original object in `analysis` and passes a **deep clone** of `analysis.draftBrief` (including cloned deliverable objects) into `draftBrief` state. Users can edit:
+When `App.tsx` receives a validated response, it stores the original object in `analysis` and passes a **deep clone** of `analysis.draftBrief` (including cloned deliverable objects) into `draftBrief` state. Users can edit:
 
 - **Project Title**
 - **Project Objective**
@@ -198,7 +182,7 @@ Because edits update only `draftBrief`, the original `analysis` response object 
 
 ## 14. PDF Generation and Export Process
 
-`frontend/src/utils/exportPdf.js` builds an A4 editorial consulting-style report using `jsPDF`:
+`frontend/src/utils/exportPdf.ts` builds an A4 editorial consulting-style report using `jsPDF`:
 
 - **Typography & Palette:** `times` (serif) for branding, prominent `26pt` project title, section headings, and verbatim quotes; `helvetica` (sans-serif) for body copy, metadata, and explanations; warm charcoal, muted terracotta, forest green, warm ochre, and rust accents matching the web app.
 - **Included Sections:** Cover header + metrics strip (`Confirmed`, `Unclear`, `Missing`, `Client Questions`), Analysis Summary, Project Objective, Scope & Boundaries, Timeline & Budget Notes, Deliverables Checklist (vector checkboxes + `[Complete]` / `[Pending]` labels), Confirmed / Unclear / Missing requirement cards (with indented quote rails visually distinct from explanations), Client Questions grouped by priority, and verbatim Original Client Request.
@@ -208,26 +192,18 @@ Because edits update only `draftBrief`, the original `analysis` response object 
 
 ## 15. Environment Variable Configuration
 
-Create `backend/.env` by copying the template `backend/.env.example`:
+Copy `backend/.env.example` to `backend/.env` for local development. Set the same variables in the backend hosting dashboard for a deployment.
 
-```text
-GEMINI_API_KEY=your_api_key_here
-PORT=3001
-```
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Server-side Gemini key. |
+| `GEMINI_MODELS` | Ordered list of up to three distinct Gemini model IDs, separated by commas. |
+| `OPENROUTER_API_KEY` | Server-side OpenRouter key that enables the final fallback. |
+| `OPENROUTER_MODEL` | OpenRouter model ID. Defaults to `openrouter/free`. |
+| `PORT` | Backend port. Defaults to `3001`. |
+| `VITE_API_URL` | Optional frontend build-time backend base URL, without `/api/analyse`. Local dev defaults to `http://localhost:3001`. Production builds default to the existing hosted service. |
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `GEMINI_API_KEY` | Yes | Your personal Gemini API key from Google AI Studio. Used exclusively on the backend. |
-| `PORT` | No | Port for the Express server. Defaults to `3001`. |
-
-### How to Obtain Your Own Gemini API Key
-1. Visit **Google AI Studio** (`https://aistudio.google.com/`).
-2. Sign in with your Google account.
-3. Open **Get API key** and create a new API key for your project.
-4. Paste it into your local `backend/.env` file as `GEMINI_API_KEY=...` (do not add quotes around the key).
-5. Restart the backend server if it is already running.
-
-`backend/.env.example` exists solely as a safe, shareable template showing which variable names are needed—never put real keys in `.env.example` or commit `backend/.env`.
+Configure both provider keys to use the full chain. Keep keys in the backend environment.
 
 ## 16. Installation Instructions (From a Fresh Clone)
 
@@ -235,7 +211,7 @@ Use **Windows PowerShell**:
 
 ```powershell
 # 1. Clone the repository and enter the project folder
-git clone <your-repo-url>
+git clone https://github.com/thebhavyacodes/briefready.git
 cd briefready
 
 # 2. Install backend dependencies
@@ -244,7 +220,7 @@ npm install
 
 # 3. Create your local environment file from the template
 Copy-Item .env.example .env
-# Now open backend\.env and replace your_api_key_here with your real Gemini API key
+# Open backend\.env and fill in your provider API keys
 
 # 4. Install frontend dependencies
 cd ..\frontend
@@ -277,14 +253,15 @@ Starts the Vite dev server and prints the local URL (typically `http://localhost
 | Command | Underlying Script | Purpose |
 | --- | --- | --- |
 | `npm run dev` | `vite` | Starts the local frontend development server with Hot Module Replacement. |
-| `npm run build` | `vite build` | Bundles the production frontend into `frontend/dist/`. |
+| `npm run build` | `tsc --noEmit && vite build` | Bundles the production frontend into `frontend/dist/`. |
 | `npm run preview` | `vite preview` | Serves the production build locally for inspection. |
 
 ### Inside `backend/`
 | Command | Underlying Script | Purpose |
 | --- | --- | --- |
-| `npm start` | `node index.js` | Starts the Express backend once. |
-| `npm run dev` | `node --watch index.js` | Starts the backend with Node's built-in file watcher (restarts on edits). |
+| `npm start` | `node dist/index.js` | Builds through `prestart` and starts Express. |
+| `npm run dev` | `node --watch --import tsx src/index.ts` | Runs the TypeScript backend and restarts on edits. |
+| `npm test` | Node test runner | Exercises the real API route with mocked providers. |
 
 ## 19. API Endpoint Documentation
 
@@ -300,7 +277,7 @@ Health check endpoint confirming the backend server is reachable.
 ```
 
 ### `POST /api/analyse`
-Analyses a client project request with Gemini and validates the structured output.
+Analyses a client project request using the configured provider chain and validates the structured output.
 
 **Request Headers:** `Content-Type: application/json`
 
@@ -368,72 +345,48 @@ Analyses a client project request with Gemini and validates the structured outpu
 | HTTP Status | Cause | Response Shape |
 | --- | --- | --- |
 | `400` | Missing, empty, non-string, malformed JSON, or `> 20,000`-character input | `{ "error": "..." }` |
-| `429` | Gemini API rate limit or quota reached | `{ "error": "..." }` |
-| `502` | Gemini authentication error or empty/invalid AI JSON response | `{ "error": "..." }` |
-| `503` | `GEMINI_API_KEY` is missing on the server | `{ "error": "..." }` |
-| `500` | Unexpected server or AI error | `{ "error": "..." }` |
+| `413` | Body exceeds 100 KB | `{ "error": "..." }` |
+| `503` | No provider is configured or every configured provider failed | `{ "code": "AI_NOT_CONFIGURED" or "AI_UNAVAILABLE", "error": "..." }` |
+| `500` | Unexpected application error | `{ "error": "..." }` |
 
 ## 20. Testing Instructions
 
-There is no automated test runner package installed; verification is performed using Node checks, production builds, and manual browser walkthroughs:
+From the project root, run:
 
-```powershell
-# Syntax check backend files (from project root)
-node --check backend/index.js
-node --check backend/services/gemini.js
-node --check backend/services/validateAnalysis.js
-
-# Build the frontend for production
+```sh
 npm --prefix frontend run build
-
-# Health check (while backend is running)
-Invoke-RestMethod http://localhost:3001/api/health
+npm --prefix backend run build
+npm --prefix backend test
 ```
 
-**Recommended manual end-to-end checklist:**
-1. Open the app → verify the Welcome screen copy (*"A clearer start to every project."*) → click **Let's get started →**.
-2. Click **Analyse Request** with an empty box → confirm inline validation prevents submission.
-3. Click **Load example request** → **Analyse Request** → verify loading state, no `DEMO DATA` banner, live charts/counts, and collapsible **Original Request** sidebar.
-4. Copy a single question and click **Copy all** → verify clipboard output.
-5. Edit brief fields and add/edit/check/remove deliverables → navigate to `02 Request` and back to `03 Analysis` → verify edits persist.
-6. Click **Export PDF** → verify the downloaded PDF opens cleanly with all edits, checked statuses, grouped questions, verbatim original request, and balanced pagination.
-7. Stop the backend (`Ctrl+C`) → click **Analyse Request** → verify the error box appears with **Try again** and never substitutes demo data. Restart the backend and click **Try again**.
+For a browser check, submit a request, click a supporting quote, edit an acceptance criterion, apply a client reply, and export the approval preview as a PDF.
 
 ## 21. Common Errors and Troubleshooting
 
-- **"Unable to reach the BriefReady server at http://localhost:3001"** — Confirm the backend terminal is running (`cd backend` then `npm run dev`) and listening on port `3001`.
-- **`503` — Analysis service not configured** — Ensure `backend/.env` exists (copied from `backend/.env.example`) and contains a non-empty `GEMINI_API_KEY`, then restart the backend.
-- **`429` — Rate limit or quota reached** — Free-tier Gemini keys enforce per-minute/daily limits; wait briefly and click **Try again**.
-- **`502` — Unable to authenticate with the AI service** — Verify your `GEMINI_API_KEY` is valid and has no extra quotes or trailing spaces in `backend/.env`.
-- **Model `404` errors** — If Google retires a model name in the future, update `GEMINI_MODEL` in `backend/services/gemini.js` to a currently supported model.
-- **`npm install` fails or Node version mismatch** — Check `node -v`; `@google/genai` `3.12.0` requires Node.js `22.0.0` or newer.
-- **Vite build chunk-size warning** — Vite warns that the main JS bundle exceeds `500 kB` because `jsPDF` is statically imported. This warning is non-blocking.
+- **Cannot reach the analysis service**. Check that Express is running and that the frontend’s `VITE_API_URL` points to it.
+- **`AI_NOT_CONFIGURED`**. Add a provider key to the backend environment and restart the backend.
+- **`AI_UNAVAILABLE`**. Retry in the app. If it persists, check provider credentials, quotas, and the model IDs in `GEMINI_MODELS` and `OPENROUTER_MODEL`.
+- **Failed deployment after the folder move**. Set the frontend build root to `frontend` and the backend service root to `backend`.
 
 ## 22. Security Considerations
 
-- **API key stays strictly server-side:** `GEMINI_API_KEY` is read only in `backend/services/gemini.js` via `process.env.GEMINI_API_KEY`. It is never imported, bundled, or exposed in `frontend/`.
+- **Provider keys stay server-side.** The backend reads `GEMINI_API_KEY` and `OPENROUTER_API_KEY` from its environment.
 - **Git exclusion:** `.gitignore` ignores `.env` and `.env.*` while keeping `.env.example`. Always run `git status` before pushing to verify `backend/.env` is not staged.
-- **Safe error responses:** `backend/index.js` returns generic, meaningful messages and never returns credentials, raw client text, or stack traces to callers.
+- **Safe error responses:** `backend/src/index.ts` returns generic, meaningful messages and never returns credentials, raw client text, or stack traces to callers.
 - **Prompt boundary:** Pasted client requests are delimited inside `<client_request>` tags to reduce prompt-injection risk against classification rules.
 - **Input limits:** Express caps JSON bodies at `100kb` and rejects `rawRequest` inputs longer than `20,000` characters.
 
 ## 23. Current Limitations
 
 - **No persistence or user accounts:** Requests, analyses, and brief edits live only in React state for the current browser session and reset on page refresh.
-- **Hardcoded local API URL:** `frontend/src/App.jsx` posts directly to `http://localhost:3001/api/analyse`; deploying to production will require configuring an environment-based frontend API URL (e.g., `VITE_API_URL`) and restricting CORS origins.
 - **Standard PDF font encoding:** Built-in `jsPDF` fonts (`times` / `helvetica`) support ASCII and Latin-1 reliably, so `toPdfSafeText()` normalises smart punctuation and strips emojis and non-Latin scripts (such as Hindi, Arabic, or Japanese).
-- **Static `jsPDF` import:** Produces a non-blocking Vite chunk-size warning (`> 500 kB`) on build.
-- **No automated test suite:** Validation and PDF checks are run with ad-hoc Node scripts and manual browser verification rather than Jest/Vitest.
 - **Single-pass analysis:** BriefReady analyses one pasted request at a time rather than multi-message threads or file attachments.
 
 ## 24. Possible Future Improvements
 
 *(Not currently implemented—listed as potential next steps after the hackathon.)*
 
-- Environment-driven API URL (`VITE_API_URL`) and production CORS allowlist for cloud deployment.
-- Dynamic `import('jspdf')` code-splitting to shrink the initial frontend bundle size.
 - Embedded Unicode TTF fonts in `jsPDF` for full multi-language PDF support.
 - Local storage or database persistence for saving and revisiting past project briefs.
 - Reclassifying requirement items directly in the UI (e.g., moving an item from **Unclear** to **Confirmed** after a client call).
-- Automated unit and integration tests using Vitest and Supertest.
 - Exporting client questions as Markdown or email-ready text alongside the PDF brief.

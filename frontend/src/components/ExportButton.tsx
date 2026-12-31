@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { exportBriefToPdf } from '../utils/exportPdf.js';
+import type { BriefPdfInput } from '../utils/exportPdf';
 
 function ExportButton({
   analysis,
@@ -10,7 +10,7 @@ function ExportButton({
   assumptionDecisions,
   scopeComparison,
   approvalStatus,
-}) {
+}: BriefPdfInput) {
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState('');
   const [exportedFile, setExportedFile] = useState('');
@@ -23,8 +23,9 @@ function ExportButton({
     setIsExporting(true);
 
     // Yield one frame so the loading state renders before synchronous PDF generation
-    window.setTimeout(() => {
+    window.setTimeout(async () => {
       try {
+        const { exportBriefToPdf } = await import('../utils/exportPdf');
         const filename = exportBriefToPdf({
           analysis,
           draftBrief,

@@ -1,4 +1,4 @@
-function WelcomePage({ onStart }) {
+function WelcomePage({ onStart }: { onStart: () => void }) {
   return (
     <section className="welcome-screen" aria-labelledby="welcome-heading">
       <div className="welcome-hero">

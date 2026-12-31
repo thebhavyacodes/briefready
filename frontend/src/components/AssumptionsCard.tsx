@@ -1,10 +1,15 @@
+import type { Assumption, AssumptionDecisions, AssumptionDecision } from '../types';
 const DECISION_OPTIONS = [
   { value: 'accepted', label: 'Accepted', tone: 'confirmed' },
   { value: 'clarification', label: 'Needs clarification', tone: 'unclear' },
   { value: 'rejected', label: 'Rejected', tone: 'missing' },
-];
+] as const;
 
-function AssumptionsCard({ assumptions, decisions, onDecisionChange }) {
+function AssumptionsCard({ assumptions, decisions, onDecisionChange }: {
+  assumptions: Assumption[];
+  decisions: AssumptionDecisions;
+  onDecisionChange: (id: string, decision: AssumptionDecision) => void;
+}) {
   const acceptedCount = assumptions.filter(
     (item) => decisions[item.id] === 'accepted'
   ).length;

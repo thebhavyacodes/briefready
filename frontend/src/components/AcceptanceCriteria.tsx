@@ -1,14 +1,20 @@
+import type { FormEvent } from 'react';
+import type { ChecklistItem, CriteriaMap, UpdateCriteria } from '../types';
 import { useState } from 'react';
-import { generateAcceptanceCriteria } from '../utils/scopeIntelligence.js';
+import { generateAcceptanceCriteria } from '../utils/scopeIntelligence';
 
 function AcceptanceCriteria({
   deliverables,
   criteriaByDeliverable,
   onUpdateCriteria,
+}: {
+  deliverables: ChecklistItem[];
+  criteriaByDeliverable: CriteriaMap;
+  onUpdateCriteria: UpdateCriteria;
 }) {
-  const [draftInputs, setDraftInputs] = useState({});
+  const [draftInputs, setDraftInputs] = useState<Record<string, string>>({});
 
-  const handleToggleCriterion = (deliverableId, criterionId) => {
+  const handleToggleCriterion = (deliverableId: string, criterionId: string) => {
     const existing = criteriaByDeliverable[deliverableId] || [];
     const updated = existing.map((item) =>
       item.id === criterionId ? { ...item, done: !item.done } : item
@@ -16,7 +22,7 @@ function AcceptanceCriteria({
     onUpdateCriteria(deliverableId, updated);
   };
 
-  const handleEditCriterion = (deliverableId, criterionId, text) => {
+  const handleEditCriterion = (deliverableId: string, criterionId: string, text: string) => {
     const existing = criteriaByDeliverable[deliverableId] || [];
     const updated = existing.map((item) =>
       item.id === criterionId ? { ...item, text } : item
@@ -24,13 +30,13 @@ function AcceptanceCriteria({
     onUpdateCriteria(deliverableId, updated);
   };
 
-  const handleDeleteCriterion = (deliverableId, criterionId) => {
+  const handleDeleteCriterion = (deliverableId: string, criterionId: string) => {
     const existing = criteriaByDeliverable[deliverableId] || [];
     const updated = existing.filter((item) => item.id !== criterionId);
     onUpdateCriteria(deliverableId, updated);
   };
 
-  const handleAddCriterion = (event, deliverableId) => {
+  const handleAddCriterion = (event: FormEvent, deliverableId: string) => {
     event.preventDefault();
     const raw = draftInputs[deliverableId] || '';
     const trimmed = raw.trim();
@@ -49,7 +55,7 @@ function AcceptanceCriteria({
     setDraftInputs((prev) => ({ ...prev, [deliverableId]: '' }));
   };
 
-  const handleGenerateForDeliverable = (deliverable) => {
+  const handleGenerateForDeliverable = (deliverable: ChecklistItem) => {
     const generated = generateAcceptanceCriteria(deliverable.text);
     onUpdateCriteria(deliverable.id, generated);
   };

@@ -1,16 +1,14 @@
-const ALLOWED_PRIORITIES = new Set(['High', 'Medium', 'Low']);
-const ALLOWED_RELATED_STATUSES = new Set(['Unclear', 'Missing']);
 const UNRESOLVED_FALLBACK = 'To be confirmed';
 
-function isPlainObject(value) {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function cleanString(value) {
+function cleanString(value: unknown) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function normaliseForComparison(text) {
+function normaliseForComparison(text: string) {
   return text
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
@@ -19,7 +17,7 @@ function normaliseForComparison(text) {
     .toLowerCase();
 }
 
-function hasVerbatimEvidence(quote, normalisedRequest) {
+function hasVerbatimEvidence(quote: string, normalisedRequest: string) {
   const cleanedQuote = cleanString(quote);
   if (!cleanedQuote || cleanedQuote.length < 3) {
     return false;
@@ -33,7 +31,7 @@ function hasVerbatimEvidence(quote, normalisedRequest) {
   return normalisedRequest.includes(normalisedQuote);
 }
 
-function normalisePriority(value) {
+function normalisePriority(value: unknown): 'High' | 'Medium' | 'Low' {
   const cleaned = cleanString(value).toLowerCase();
   if (cleaned === 'high') return 'High';
   if (cleaned === 'medium') return 'Medium';
@@ -41,14 +39,29 @@ function normalisePriority(value) {
   return 'Medium';
 }
 
-function normaliseRelatedStatus(value) {
+function normaliseRelatedStatus(value: unknown): 'Unclear' | 'Missing' {
   const cleaned = cleanString(value).toLowerCase();
   if (cleaned === 'unclear') return 'Unclear';
   if (cleaned === 'missing') return 'Missing';
   return 'Missing';
 }
 
-function assertRequiredStructure(rawAnalysis) {
+interface AnalysisStructure {
+  summary: string;
+  confirmed: unknown[];
+  unclear: unknown[];
+  missing: unknown[];
+  questions: unknown[];
+  draftBrief: {
+    title: string;
+    objective: string;
+    scopeNotes: string;
+    timelineBudget: string;
+    deliverables: unknown[];
+  };
+}
+
+function assertRequiredStructure(rawAnalysis: unknown): asserts rawAnalysis is AnalysisStructure {
   if (!isPlainObject(rawAnalysis)) {
     throw new Error('Analysis response must be a JSON object.');
   }
@@ -83,7 +96,7 @@ function assertRequiredStructure(rawAnalysis) {
 }
 
 /**
- * Validates and normalises Gemini's structured analysis output against
+ * Validates and normalises a provider's structured analysis output against
  * the original client request and the frontend data contract.
  *
  * - Verifies every confirmed/unclear quote appears in rawRequest (whitespace-normalised).
@@ -91,7 +104,7 @@ function assertRequiredStructure(rawAnalysis) {
  * - Generates unique sequential IDs on the server.
  * - Defaults every deliverable to done: false and sets isDemoData: false.
  */
-export function validateAnalysis(rawAnalysis, rawRequest) {
+export function validateAnalysis(rawAnalysis: unknown, rawRequest: string) {
   if (typeof rawRequest !== 'string' || !rawRequest.trim()) {
     throw new Error('Original client request text is required for validation.');
   }
@@ -180,13 +193,8 @@ export function validateAnalysis(rawAnalysis, rawRequest) {
     const text = cleanString(item.text);
     if (!text) continue;
 
-    const priority = ALLOWED_PRIORITIES.has(item.priority)
-      ? item.priority
-      : normalisePriority(item.priority);
-
-    const relatedStatus = ALLOWED_RELATED_STATUSES.has(item.relatedStatus)
-      ? item.relatedStatus
-      : normaliseRelatedStatus(item.relatedStatus);
+    const priority = normalisePriority(item.priority);
+    const relatedStatus = normaliseRelatedStatus(item.relatedStatus);
 
     questions.push({
       id: `q${questions.length + 1}`,

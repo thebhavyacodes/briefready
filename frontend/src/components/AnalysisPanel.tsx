@@ -1,9 +1,10 @@
+import type { Analysis, Assumption, AssumptionDecision, AssumptionDecisions, CopyText } from '../types';
 import { useState } from 'react';
-import SourceCard from './SourceCard.jsx';
-import QuestionList from './QuestionList.jsx';
-import RequirementChart from './RequirementChart.jsx';
-import AssumptionsCard from './AssumptionsCard.jsx';
-import { getConfidenceMeta } from '../utils/scopeIntelligence.js';
+import SourceCard from './SourceCard';
+import QuestionList from './QuestionList';
+import RequirementChart from './RequirementChart';
+import AssumptionsCard from './AssumptionsCard';
+import { getConfidenceMeta } from '../utils/scopeIntelligence';
 
 function AnalysisPanel({
   analysis,
@@ -18,10 +19,23 @@ function AnalysisPanel({
   onCopySingle,
   onPreviewAllQuestions,
   onOpenBrief,
+}: {
+  analysis: Analysis;
+  originalRequest: string;
+  analysedReply: string;
+  highlightedQuote: string;
+  highlightNonce: number;
+  assumptions: Assumption[];
+  assumptionDecisions: AssumptionDecisions;
+  onAssumptionDecision: (id: string, decision: AssumptionDecision) => void;
+  onSelectQuote: (quote: string) => void;
+  onCopySingle: CopyText;
+  onPreviewAllQuestions: () => void;
+  onOpenBrief: () => void;
 }) {
   const [openSection, setOpenSection] = useState('');
 
-  const toggleSection = (id) => {
+  const toggleSection = (id: string) => {
     setOpenSection((current) => (current === id ? '' : id));
   };
 
@@ -34,6 +48,8 @@ function AnalysisPanel({
   const allFindings = [
     ...confirmed.map((item) => ({
       ...item,
+      reason: '',
+      tagClass: 'confirmed',
       state: 'confirmed',
       label: 'Confirmed',
       confidence: getConfidenceMeta('confirmed'),
@@ -54,6 +70,8 @@ function AnalysisPanel({
     }),
     ...missing.map((item) => ({
       ...item,
+      quote: '',
+      tagClass: 'missing',
       state: 'missing',
       label: 'Missing',
       confidence: getConfidenceMeta('missing'),

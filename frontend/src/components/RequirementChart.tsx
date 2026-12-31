@@ -1,8 +1,14 @@
+import type { Question } from '../types';
 function RequirementChart({
   confirmedCount = 0,
   unclearCount = 0,
   missingCount = 0,
   questions = [],
+}: {
+  confirmedCount?: number;
+  unclearCount?: number;
+  missingCount?: number;
+  questions?: Question[];
 }) {
   const requirementSeries = [
     { key: 'confirmed', label: 'Confirmed', count: confirmedCount, color: '#295d44' },

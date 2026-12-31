@@ -1,5 +1,19 @@
+import type {
+  Analysis, ApprovalStatus, Assumption, AssumptionDecisions, ChangeCategory,
+  ChecklistItem, CriteriaMap, DraftBrief, RequirementStatus, ScopeChange, ScopeComparison,
+} from '../types';
+
+interface RequirementSnapshot {
+  key: string;
+  status: RequirementStatus;
+  statusLabel: string;
+  title: string;
+  quote: string;
+  reason: string;
+}
+
 /**
- * Frontend-only intelligence helpers derived strictly from real Gemini analysis
+ * Frontend-only intelligence helpers derived strictly from validated analysis
  * and user-edited draft brief state.
  *
  * Never fabricates costs, deadlines, client decisions, or probability scores.
@@ -12,7 +26,7 @@ const STOP_WORDS = new Set([
   'some', 'any', 'all', 'one', 'two', 'new', 'site', 'page', 'project',
 ]);
 
-function tokenise(text) {
+function tokenise(text: string) {
   return String(text || '')
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')
@@ -20,9 +34,13 @@ function tokenise(text) {
     .filter((word) => word.length > 2 && !STOP_WORDS.has(word));
 }
 
-function similarityScore(a, b) {
-  const normA = String(a || '').trim().toLowerCase();
-  const normB = String(b || '').trim().toLowerCase();
+function normalise(text: string) {
+  return text.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function similarityScore(a: string, b: string) {
+  const normA = normalise(a);
+  const normB = normalise(b);
   if (!normA || !normB) return 0;
   if (normA === normB) return 1;
 
@@ -34,12 +52,12 @@ function similarityScore(a, b) {
   for (const token of setA) {
     if (setB.has(token)) overlap += 1;
   }
-  return overlap / Math.min(setA.size, setB.size);
+  return (2 * overlap) / (setA.size + setB.size);
 }
 
-function flattenAnalysisItems(analysis) {
+function flattenAnalysisItems(analysis: Analysis): RequirementSnapshot[] {
   if (!analysis || typeof analysis !== 'object') return [];
-  const confirmed = (analysis.confirmed || []).map((item) => ({
+  const confirmed = (analysis.confirmed || []).map((item): RequirementSnapshot => ({
     key: item.id,
     status: 'confirmed',
     statusLabel: 'Confirmed',
@@ -47,7 +65,7 @@ function flattenAnalysisItems(analysis) {
     quote: item.quote || '',
     reason: '',
   }));
-  const unclear = (analysis.unclear || []).map((item) => ({
+  const unclear = (analysis.unclear || []).map((item): RequirementSnapshot => ({
     key: item.id,
     status: 'unclear',
     statusLabel: 'Unclear',
@@ -55,7 +73,7 @@ function flattenAnalysisItems(analysis) {
     quote: item.quote || '',
     reason: item.reason || '',
   }));
-  const missing = (analysis.missing || []).map((item) => ({
+  const missing = (analysis.missing || []).map((item): RequirementSnapshot => ({
     key: item.id,
     status: 'missing',
     statusLabel: 'Missing',
@@ -66,7 +84,7 @@ function flattenAnalysisItems(analysis) {
   return [...confirmed, ...unclear, ...missing];
 }
 
-function formatRequirementSnapshot(item) {
+function formatRequirementSnapshot(item: RequirementSnapshot | null) {
   if (!item) return 'Not present';
   const parts = [`[${item.statusLabel}] ${item.title}`];
   if (item.quote) parts.push(`"${item.quote}"`);
@@ -74,7 +92,7 @@ function formatRequirementSnapshot(item) {
   return parts.join(' — ');
 }
 
-function inferItemImpact(category, prevItem, nextItem) {
+function inferItemImpact(category: ChangeCategory, prevItem: RequirementSnapshot | null, nextItem: RequirementSnapshot | null) {
   const combined = `${prevItem?.title || ''} ${nextItem?.title || ''} ${nextItem?.quote || ''} ${nextItem?.reason || ''}`.toLowerCase();
   const isComplexTech =
     /payment|checkout|stripe|booking|reservation|login|auth|account|portal|database|api|integration|cms|admin|dashboard|ecommerce|e-commerce|subscription|notification/.test(
@@ -132,41 +150,53 @@ export function computeScopeComparison({
   currentAnalysis,
   previousDraft,
   currentBrief,
-}) {
+}: {
+  previousAnalysis: Analysis;
+  currentAnalysis: Analysis;
+  previousDraft: DraftBrief | null;
+  currentBrief: DraftBrief | null;
+}): ScopeComparison | null {
   if (!previousAnalysis || !currentAnalysis) {
     return null;
   }
 
   const prevItems = flattenAnalysisItems(previousAnalysis);
   const currItems = flattenAnalysisItems(currentAnalysis);
-  const usedPrevIndexes = new Set();
+  const usedPrevIndexes = new Set<number>();
+  const exactMatches = currItems.map((curr) => {
+    const index = prevItems.findIndex((prev, prevIndex) =>
+      !usedPrevIndexes.has(prevIndex) &&
+      normalise(prev.title) === normalise(curr.title)
+    );
+    if (index !== -1) usedPrevIndexes.add(index);
+    return index;
+  });
 
-  const items = [];
+  const items: ScopeChange[] = [];
 
-  for (const curr of currItems) {
-    let bestIndex = -1;
-    let bestScore = 0;
+  for (const [currentIndex, curr] of currItems.entries()) {
+    let bestIndex = exactMatches[currentIndex];
+    if (bestIndex === -1) {
+      let bestScore = 0;
+      prevItems.forEach((prev, idx) => {
+        if (usedPrevIndexes.has(idx)) return;
+        const score = similarityScore(prev.title, curr.title);
+        if (score > bestScore) {
+          bestScore = score;
+          bestIndex = idx;
+        }
+      });
+      if (bestScore < 0.55) bestIndex = -1;
+    }
 
-    prevItems.forEach((prev, idx) => {
-      if (usedPrevIndexes.has(idx)) return;
-      const score = similarityScore(prev.title, curr.title);
-      if (score > bestScore) {
-        bestScore = score;
-        bestIndex = idx;
-      }
-    });
-
-    if (bestIndex !== -1 && bestScore >= 0.55) {
+    if (bestIndex !== -1) {
       const prev = prevItems[bestIndex];
       usedPrevIndexes.add(bestIndex);
 
       const statusChanged = prev.status !== curr.status;
-      const quoteChanged =
-        prev.quote.trim().toLowerCase() !== curr.quote.trim().toLowerCase();
-      const titleChanged =
-        prev.title.trim().toLowerCase() !== curr.title.trim().toLowerCase();
-      const reasonChanged =
-        prev.reason.trim().toLowerCase() !== curr.reason.trim().toLowerCase();
+      const quoteChanged = normalise(prev.quote) !== normalise(curr.quote);
+      const titleChanged = normalise(prev.title) !== normalise(curr.title);
+      const reasonChanged = normalise(prev.reason) !== normalise(curr.reason);
 
       const category =
         statusChanged || quoteChanged || titleChanged || reasonChanged
@@ -347,7 +377,7 @@ export function computeScopeComparison({
  * Maps requirement clarity cleanly into qualitative confidence labels
  * and builds editable "Assumptions to verify" items strictly from real analysis data.
  */
-export function getConfidenceMeta(state) {
+export function getConfidenceMeta(state: RequirementStatus | 'inferred') {
   if (state === 'confirmed') {
     return {
       label: 'High · Verified quote',
@@ -376,10 +406,10 @@ export function getConfidenceMeta(state) {
   };
 }
 
-export function deriveAssumptionsToVerify(analysis) {
+export function deriveAssumptionsToVerify(analysis: Analysis): Assumption[] {
   if (!analysis || typeof analysis !== 'object') return [];
 
-  const assumptions = [];
+  const assumptions: Assumption[] = [];
 
   // 1. Flag tentative/conditional phrases or subjective scope inside "unclear"
   (analysis.unclear || []).forEach((item) => {
@@ -420,12 +450,12 @@ export function deriveAssumptionsToVerify(analysis) {
  * Generates measurable, editable acceptance criteria suggestions for a deliverable.
  * Never marks criteria or the parent deliverable as completed automatically.
  */
-export function generateAcceptanceCriteria(deliverableText) {
+export function generateAcceptanceCriteria(deliverableText: string): ChecklistItem[] {
   const text = String(deliverableText || '').trim();
   const lower = text.toLowerCase();
-  const criteria = [];
+  const criteria: string[] = [];
 
-  const pushUnique = (line) => {
+  const pushUnique = (line: string) => {
     if (!criteria.includes(line)) criteria.push(line);
   };
 
@@ -486,7 +516,11 @@ export function computeApprovalStatus({
   analysis,
   assumptions = [],
   assumptionDecisions = {},
-}) {
+}: {
+  analysis: Analysis;
+  assumptions?: Assumption[];
+  assumptionDecisions?: AssumptionDecisions;
+}): ApprovalStatus {
   const openQuestions = analysis?.questions?.length || 0;
   const unresolvedAssumptions = assumptions.filter((a) => {
     const decision = assumptionDecisions[a.id];
@@ -513,6 +547,14 @@ export function formatApprovalSummaryPlainText({
   assumptionDecisions = {},
   scopeComparison = null,
   approvalStatus,
+}: {
+  analysis: Analysis;
+  draftBrief: DraftBrief;
+  criteriaByDeliverable?: CriteriaMap;
+  assumptions?: Assumption[];
+  assumptionDecisions?: AssumptionDecisions;
+  scopeComparison?: ScopeComparison | null;
+  approvalStatus?: ApprovalStatus | null;
 }) {
   const statusLabel = approvalStatus?.label || 'Pending Review';
   const confirmedLines =

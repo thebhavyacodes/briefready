@@ -1,32 +1,40 @@
+import type {
+  Analysis, AssumptionDecision, AssumptionDecisions, ChecklistItem, CriteriaMap,
+  DraftBrief, Preview, Question, RequirementCounts,
+} from './types';
 import { useEffect, useRef, useState } from 'react';
-import Header from './components/Header.jsx';
-import WelcomePage from './components/WelcomePage.jsx';
-import RequestInput from './components/RequestInput.jsx';
-import SourceCard from './components/SourceCard.jsx';
-import QuestionList from './components/QuestionList.jsx';
-import AnalysisPanel from './components/AnalysisPanel.jsx';
-import BriefEditor from './components/BriefEditor.jsx';
-import ClientReplyPanel from './components/ClientReplyPanel.jsx';
-import PreviewDialog from './components/PreviewDialog.jsx';
-import ApprovalPreviewDialog from './components/ApprovalPreviewDialog.jsx';
+import Header from './components/Header';
+import WelcomePage from './components/WelcomePage';
+import RequestInput from './components/RequestInput';
+import SourceCard from './components/SourceCard';
+import QuestionList from './components/QuestionList';
+import AnalysisPanel from './components/AnalysisPanel';
+import BriefEditor from './components/BriefEditor';
+import ClientReplyPanel from './components/ClientReplyPanel';
+import PreviewDialog from './components/PreviewDialog';
+import ApprovalPreviewDialog from './components/ApprovalPreviewDialog';
 import {
   computeScopeComparison,
   deriveAssumptionsToVerify,
   generateAcceptanceCriteria,
   computeApprovalStatus,
-} from './utils/scopeIntelligence.js';
-import { SAMPLE_REQUEST } from './data/sampleData.js';
+} from './utils/scopeIntelligence';
+import { SAMPLE_REQUEST } from './data/sampleData';
 
-const API_URL = 'https://briefready-pqi3.onrender.com/api/analyse';
+const API_BASE_URL = import.meta.env.VITE_API_URL?.trim() ||
+  (import.meta.env.DEV ? 'http://localhost:3001' : 'https://briefready-pqi3.onrender.com');
+const API_URL = `${API_BASE_URL.replace(/\/+$/, '')}/api/analyse`;
 const REQUEST_TIMEOUT_MS = 65000;
 const WAKE_UP_NOTICE_SECONDS = 8;
+
+type Stage = 'welcome' | 'request' | 'review' | 'brief' | 'reply';
 
 const WORKFLOW_STEPS = [
   { id: 'request', number: '01', stepText: 'Step 1 of 4', label: 'Request' },
   { id: 'review', number: '02', stepText: 'Step 2 of 4', label: 'Scope review' },
   { id: 'brief', number: '03', stepText: 'Step 3 of 4', label: 'Draft brief' },
   { id: 'reply', number: '04', stepText: 'Step 4 of 4', label: 'Client reply' },
-];
+] as const;
 
 const STAGE_SUBTITLES = {
   request: 'Start with the client’s original message or load the example request.',
@@ -35,8 +43,7 @@ const STAGE_SUBTITLES = {
   reply: 'Paste the client’s follow-up reply to re-analyse and compare what changed.',
 };
 
-const PREVIEW_CHAR_LIMIT = 220;
-function cloneDraftBrief(brief) {
+function cloneDraftBrief(brief: DraftBrief): DraftBrief {
   return {
     title: brief?.title ?? 'To be confirmed',
     objective: brief?.objective ?? 'To be confirmed',
@@ -48,22 +55,39 @@ function cloneDraftBrief(brief) {
   };
 }
 
-function isValidAnalysisResponse(data) {
-  return Boolean(
-    data &&
-      typeof data === 'object' &&
-      typeof data.summary === 'string' &&
-      Array.isArray(data.confirmed) &&
-      Array.isArray(data.unclear) &&
-      Array.isArray(data.missing) &&
-      Array.isArray(data.questions) &&
-      data.draftBrief &&
-      typeof data.draftBrief === 'object' &&
-      Array.isArray(data.draftBrief.deliverables)
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasTextFields(value: unknown, ...fields: string[]) {
+  return isRecord(value) && fields.every((field) => typeof value[field] === 'string');
+}
+
+function isValidAnalysisResponse(data: unknown): data is Analysis {
+  if (!isRecord(data) || !isRecord(data.draftBrief)) return false;
+  const brief = data.draftBrief;
+  return (
+    typeof data.summary === 'string' &&
+    typeof data.isDemoData === 'boolean' &&
+    Array.isArray(data.confirmed) &&
+    data.confirmed.every((item: unknown) => hasTextFields(item, 'id', 'title', 'quote')) &&
+    Array.isArray(data.unclear) &&
+    data.unclear.every((item: unknown) => hasTextFields(item, 'id', 'title', 'quote', 'reason')) &&
+    Array.isArray(data.missing) &&
+    data.missing.every((item: unknown) => hasTextFields(item, 'id', 'title', 'reason')) &&
+    Array.isArray(data.questions) &&
+    data.questions.every((item: unknown) => isRecord(item) &&
+      hasTextFields(item, 'id', 'text') &&
+      (item.priority === 'High' || item.priority === 'Medium' || item.priority === 'Low') &&
+      (item.relatedStatus === 'Unclear' || item.relatedStatus === 'Missing')) &&
+    hasTextFields(brief, 'title', 'objective', 'scopeNotes', 'timelineBudget') &&
+    Array.isArray(brief.deliverables) &&
+    brief.deliverables.every((item: unknown) =>
+      isRecord(item) && hasTextFields(item, 'id', 'text') && typeof item.done === 'boolean')
   );
 }
 
-function formatBriefPlainText(brief) {
+function formatBriefPlainText(brief: DraftBrief) {
   const deliverablesText =
     brief.deliverables.length > 0
       ? brief.deliverables
@@ -80,14 +104,14 @@ function formatBriefPlainText(brief) {
   ].join('\n\n');
 }
 
-function formatQuestionsPlainText(questions) {
+function formatQuestionsPlainText(questions: Question[]) {
   return questions
     .map((q, index) => `${index + 1}. [${q.priority}] ${q.text}`)
     .join('\n');
 }
 
-function buildInitialCriteriaMap(deliverables = []) {
-  const map = {};
+function buildInitialCriteriaMap(deliverables: ChecklistItem[]): CriteriaMap {
+  const map: CriteriaMap = {};
   for (const item of deliverables) {
     if (item && item.id) {
       map[item.id] = generateAcceptanceCriteria(item.text);
@@ -97,22 +121,22 @@ function buildInitialCriteriaMap(deliverables = []) {
 }
 
 function App() {
-  const [stage, setStage] = useState('welcome');
+  const [stage, setStage] = useState<Stage>('welcome');
   const [requestText, setRequestText] = useState('');
   const [submittedRequest, setSubmittedRequest] = useState('');
-  const [analysis, setAnalysis] = useState(null);
-  const [draftBrief, setDraftBrief] = useState(null);
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [draftBrief, setDraftBrief] = useState<DraftBrief | null>(null);
 
   // Client reply state & before/after snapshots
   const [replyText, setReplyText] = useState('');
   const [analysedReply, setAnalysedReply] = useState('');
-  const [previousAnalysis, setPreviousAnalysis] = useState(null);
-  const [previousDraft, setPreviousDraft] = useState(null);
-  const [previousCounts, setPreviousCounts] = useState(null);
+  const [previousAnalysis, setPreviousAnalysis] = useState<Analysis | null>(null);
+  const [previousDraft, setPreviousDraft] = useState<DraftBrief | null>(null);
+  const [previousCounts, setPreviousCounts] = useState<RequirementCounts | null>(null);
 
   // Assumptions verification & Acceptance criteria state
-  const [assumptionDecisions, setAssumptionDecisions] = useState({});
-  const [criteriaByDeliverable, setCriteriaByDeliverable] = useState({});
+  const [assumptionDecisions, setAssumptionDecisions] = useState<AssumptionDecisions>({});
+  const [criteriaByDeliverable, setCriteriaByDeliverable] = useState<CriteriaMap>({});
   const [approvalOpen, setApprovalOpen] = useState(false);
 
   // Loading & error state
@@ -127,7 +151,7 @@ function App() {
 
   // Synchronous ref guard prevents rapid double-clicks before React re-renders
   const inFlightRef = useRef(false);
-  const abortControllerRef = useRef(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   // Clean up any in-flight request if component unmounts
   useEffect(() => {
@@ -173,11 +197,11 @@ function App() {
   // Evidence highlighting, dialog & toast state
   const [highlightedQuote, setHighlightedQuote] = useState('');
   const [highlightNonce, setHighlightNonce] = useState(0);
-  const [dialog, setDialog] = useState(null);
+  const [dialog, setDialog] = useState<Preview | null>(null);
   const [toastMessage, setToastMessage] = useState('');
-  const toastTimerRef = useRef(null);
+  const toastTimerRef = useRef<number | null>(null);
 
-  const announce = (message) => {
+  const announce = (message: string) => {
     if (toastTimerRef.current) {
       window.clearTimeout(toastTimerRef.current);
     }
@@ -187,7 +211,7 @@ function App() {
     }, 3200);
   };
 
-  const copyToClipboard = async (text) => {
+  const copyToClipboard = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
       announce('Copied to clipboard');
@@ -214,7 +238,7 @@ function App() {
     }
   };
 
-  const navigateTo = (nextStage) => {
+  const navigateTo = (nextStage: Stage) => {
     if (nextStage !== 'welcome' && nextStage !== 'request' && !analysis) {
       return;
     }
@@ -222,7 +246,7 @@ function App() {
     window.scrollTo({ top: 0 });
   };
 
-  const handleRequestChange = (value) => {
+  const handleRequestChange = (value: string) => {
     setRequestText(value);
     if (validationError && value.trim()) setValidationError('');
     if (apiError) setApiError('');
@@ -234,20 +258,20 @@ function App() {
     setApiError('');
   };
 
-  const formatRequestError = (err) => {
-    if (err?.name === 'AbortError') {
+  const formatRequestError = (err: unknown) => {
+    if (err instanceof Error && err.name === 'AbortError') {
       return 'The analysis request timed out. If the hosted server was waking up, wait a moment and click Retry.';
     }
     if (err instanceof TypeError) {
       return 'Unable to reach the analysis service. Please check your internet connection or wait a moment if the server is waking up, then click Retry.';
     }
     return (
-      err?.message ||
+      (err instanceof Error && err.message) ||
       'Unable to complete the analysis right now. Your text has been preserved — please click Retry.'
     );
   };
 
-  const callAnalyseApi = async (rawRequest) => {
+  const callAnalyseApi = async (rawRequest: string) => {
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
@@ -255,16 +279,21 @@ function App() {
       controller.abort();
     }, REQUEST_TIMEOUT_MS);
 
-    let response;
+    let response: Response;
+    let data: unknown;
     try {
       response = await fetch(API_URL, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rawRequest }),
         signal: controller.signal,
       });
+      const rawBody = await response.text();
+      try {
+        data = rawBody ? JSON.parse(rawBody) : null;
+      } catch {
+        data = null;
+      }
     } finally {
       window.clearTimeout(timeoutId);
       if (abortControllerRef.current === controller) {
@@ -272,17 +301,9 @@ function App() {
       }
     }
 
-    let data = null;
-    try {
-      const rawBody = await response.text();
-      data = rawBody ? JSON.parse(rawBody) : null;
-    } catch {
-      data = null;
-    }
-
     if (!response.ok) {
       const backendMessage =
-        typeof data?.error === 'string' && data.error.trim()
+        isRecord(data) && typeof data.error === 'string' && data.error.trim()
           ? data.error.trim()
           : '';
 
@@ -354,12 +375,17 @@ function App() {
       // Clear any previous reply comparison when starting a fresh initial analysis
       setReplyText('');
       setAnalysedReply('');
-      setPreviousAnalysis(null);
-      setPreviousDraft(null);
-      setPreviousCounts(null);
+      setPreviousAnalysis(data);
+      setPreviousDraft(cloneDraftBrief(data.draftBrief));
+      setPreviousCounts({
+        confirmed: data.confirmed.length,
+        unclear: data.unclear.length,
+        missing: data.missing.length,
+      });
       setReplyValidationError('');
       setReplyApiError('');
-      navigateTo('review');
+      setStage('review');
+      window.scrollTo({ top: 0 });
     } catch (err) {
       setApiError(formatRequestError(err));
     } finally {
@@ -391,19 +417,26 @@ function App() {
       const data = await callAnalyseApi(combinedRequest);
       const nextBrief = cloneDraftBrief(data.draftBrief);
 
-      // Save the current analysis, brief, and counts for detailed before/after comparison
-      setPreviousAnalysis(analysis);
-      setPreviousDraft(cloneDraftBrief(draftBrief));
-      setPreviousCounts({
-        confirmed: analysis.confirmed.length,
-        unclear: analysis.unclear.length,
-        missing: analysis.missing.length,
-      });
-
       setAnalysedReply(trimmedReply);
       setAnalysis(data);
       setDraftBrief(nextBrief);
-      setCriteriaByDeliverable(buildInitialCriteriaMap(nextBrief.deliverables));
+      setCriteriaByDeliverable((currentCriteria) => {
+        const oldDeliverableIds = new Map<string, string[]>();
+        for (const { id, text } of draftBrief.deliverables) {
+          const key = text.trim().toLowerCase();
+          const ids = oldDeliverableIds.get(key) ?? [];
+          ids.push(id);
+          oldDeliverableIds.set(key, ids);
+        }
+
+        const nextCriteria = buildInitialCriteriaMap(nextBrief.deliverables);
+        for (const { id, text } of nextBrief.deliverables) {
+          const oldId = oldDeliverableIds.get(text.trim().toLowerCase())?.shift();
+          const existingCriteria = oldId ? currentCriteria[oldId] : undefined;
+          if (existingCriteria) nextCriteria[id] = existingCriteria;
+        }
+        return nextCriteria;
+      });
       setAssumptionDecisions({});
       setHighlightedQuote('');
       announce('Client reply analysed and scope comparison updated');
@@ -415,7 +448,7 @@ function App() {
     }
   };
 
-  const handleSelectQuote = (quote) => {
+  const handleSelectQuote = (quote: string) => {
     setHighlightedQuote(quote);
     setHighlightNonce((n) => n + 1);
   };
@@ -475,14 +508,14 @@ function App() {
     announce('Session reset');
   };
 
-  const handleAssumptionDecision = (id, decision) => {
+  const handleAssumptionDecision = (id: string, decision: AssumptionDecision) => {
     setAssumptionDecisions((prev) => ({
       ...prev,
       [id]: decision,
     }));
   };
 
-  const handleUpdateCriteria = (deliverableId, updatedList) => {
+  const handleUpdateCriteria = (deliverableId: string, updatedList: ChecklistItem[]) => {
     setCriteriaByDeliverable((prev) => ({
       ...prev,
       [deliverableId]: updatedList,

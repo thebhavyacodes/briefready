@@ -1,4 +1,4 @@
-function Header({ onGoHome, onOpenProcessing }) {
+function Header({ onGoHome, onOpenProcessing }: { onGoHome: () => void; onOpenProcessing: () => void }) {
   return (
     <header className="site-header">
       <div className="masthead">

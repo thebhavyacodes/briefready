@@ -1,8 +1,15 @@
+import type { MouseEvent } from 'react';
+import type { CopyText, Preview } from '../types';
 import { useEffect, useRef } from 'react';
 
-function PreviewDialog({ dialog, onClose, onCopyText, onConfirmReset }) {
-  const dialogRef = useRef(null);
-  const preRef = useRef(null);
+function PreviewDialog({ dialog, onClose, onCopyText, onConfirmReset }: {
+  dialog: Preview | null;
+  onClose: () => void;
+  onCopyText: CopyText;
+  onConfirmReset: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const preRef = useRef<HTMLPreElement>(null);
 
   useEffect(() => {
     const el = dialogRef.current;
@@ -17,7 +24,7 @@ function PreviewDialog({ dialog, onClose, onCopyText, onConfirmReset }) {
     }
   }, [dialog]);
 
-  const handleBackdropClick = (event) => {
+  const handleBackdropClick = (event: MouseEvent<HTMLDialogElement>) => {
     if (event.target === dialogRef.current) {
       onClose();
     }
@@ -66,17 +73,17 @@ function PreviewDialog({ dialog, onClose, onCopyText, onConfirmReset }) {
             <>
               <p className="dialog-text">
                 BriefReady sends the client text you submit directly to your
-                hosted Express backend, which calls the Google Gemini API and
-                verifies every supporting quote before returning results.
+                Express backend. It calls Gemini first and uses OpenRouter if
+                Gemini models fail and OpenRouter is configured. The backend
+                checks supporting quotes against the submitted text.
               </p>
               <div className="route-box">
                 <p className="route-box-title">Active processing route</p>
                 <p className="route-flow">
-                  Browser → Hosted Express Server → Google Gemini API
+                  Browser → Express backend → Gemini or OpenRouter
                 </p>
                 <p className="helper">
-                  Your Gemini API key stays strictly on the server and is never
-                  stored in or sent to the browser. Brief edits and checklists
+                  Provider API keys stay on the server. Brief edits and checklists
                   remain in this browser session until you export a PDF or reset.
                 </p>
               </div>
